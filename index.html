@@ -1,0 +1,4035 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>POS & Online Store App</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+*{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body{ width:100%; min-height:100%; }
+body{ font-family: Arial, "Noto Sans Myanmar", "Myanmar Text", sans-serif; background:#f5f7fb; color:#111827; }
+:root{ --primary:#2563eb; --primary-dark:#1d4ed8; --secondary:#7c3aed; --success:#16a34a; --danger:#dc2626; --warning:#f59e0b; --dark:#111827; --gray:#6b7280; --border:#e5e7eb; }
+button, input, textarea, select{ font-family:inherit; }
+button{ border:none; cursor:pointer; }
+button:disabled{ opacity:.6; cursor:not-allowed; }
+.hidden{ display:none !important; }
+.page{ width:100%; min-height:100vh; }
+.req-star{ color:#dc2626; font-weight:900; margin-left:2px; }
+
+/* LOADING OVERLAY */
+.loading-overlay{ position:fixed; inset:0; z-index:9000; background:rgba(255,255,255,0.88); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
+.spinner{ width:44px; height:44px; border:4px solid #dbeafe; border-top-color:#2563eb; border-radius:50%; animation:spin 0.8s linear infinite; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.loading-text{ font-size:13px; font-weight:800; color:#1e3a8a; }
+
+/* OFFLINE / SYNC BANNER */
+.offline-bar{ background:#fef3c7; border-bottom:1px solid #f59e0b; color:#92400e; padding:7px 14px; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.offline-bar.offline-mode{ background:#fee2e2; border-bottom-color:#ef4444; color:#991b1b; }
+.sync-now-btn{ background:#111827; color:#fff; padding:4px 10px; border-radius:8px; font-size:10px; font-weight:800; }
+
+/* AUTH SCREEN */
+.auth-screen{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; background: radial-gradient(circle at top right, rgba(37,99,235,.12), transparent 35%), radial-gradient(circle at bottom left, rgba(124,58,237,.10), transparent 35%), #f5f7fb; }
+.auth-card{ width:100%; max-width:420px; background:#fff; border-radius:28px; padding:28px 22px; box-shadow:0 20px 60px rgba(0,0,0,.08); }
+.app-logo{ width:76px; height:76px; margin:0 auto 18px; border-radius:23px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:25px; font-weight:900; background:linear-gradient(135deg, #2563eb, #7c3aed); box-shadow:0 12px 25px rgba(37,99,235,.25); }
+.auth-title{ text-align:center; font-size:25px; font-weight:900; color:#111827; }
+.auth-subtitle{ text-align:center; color:#6b7280; font-size:13px; margin-top:7px; margin-bottom:18px; }
+.tutorial-btn{ width:100%; height:40px; border-radius:12px; background:#fef2f2; border:1px solid #fecaca; color:#dc2626; font-size:12px; font-weight:900; margin-bottom:16px; display:flex; align-items:center; justify-content:center; gap:6px; }
+.tutorial-btn:active{ transform:scale(.98); }
+.input-group{ margin-bottom:14px; }
+.input-label{ display:block; font-size:12px; font-weight:800; margin-bottom:6px; color:#374151; }
+.input{ width:100%; height:46px; border:1px solid #e5e7eb; border-radius:12px; padding:0 14px; font-size:14px; outline:none; background:#fff; transition:.2s; }
+.input:focus{ border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.10); }
+.password-wrap{ position:relative; display:flex; align-items:center; }
+.password-wrap .input{ padding-right:44px; }
+.eye-toggle-btn{ position:absolute; right:8px; width:34px; height:34px; border-radius:8px; background:transparent; color:#4b5563; font-size:16px; display:flex; align-items:center; justify-content:center; }
+.eye-toggle-btn:hover{ background:#f3f4f6; }
+.input-row{ display:flex; gap:8px; align-items:center; }
+.btn-primary{ width:100%; height:48px; border-radius:13px; background:linear-gradient(135deg, #2563eb, #1d4ed8); color:#fff; font-size:14px; font-weight:800; box-shadow:0 8px 20px rgba(37,99,235,.20); }
+.btn-primary:active{ transform:scale(.98); }
+.btn-secondary{ height:46px; padding:0 12px; border-radius:12px; background:#eff6ff; color:#2563eb; font-size:12px; font-weight:800; white-space:nowrap; }
+.btn-success{ background:linear-gradient(135deg, #16a34a, #15803d); color:#fff; box-shadow:0 8px 20px rgba(22,163,74,.20); }
+.btn-danger{ background:linear-gradient(135deg, #dc2626, #b91c1c); color:#fff; }
+.auth-switch{ text-align:center; margin-top:20px; color:#6b7280; font-size:13px; }
+.auth-switch span{ color:#2563eb; font-weight:900; cursor:pointer; }
+
+/* APP HEADER */
+.app-header{ position:sticky; top:0; z-index:100; width:100%; min-height:65px; padding-top:env(safe-area-inset-top, 0px); background:#fff; border-bottom:1px solid #edf0f4; display:flex; align-items:center; justify-content:space-between; padding-left:16px; padding-right:16px; }
+.header-left{ display:flex; align-items:center; gap:10px; }
+.header-logo{ width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg, #2563eb, #7c3aed); color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; }
+.header-title{ font-size:16px; font-weight:900; }
+.header-subtitle{ color:#6b7280; font-size:11px; margin-top:2px; }
+.header-right{ display:flex; gap:7px; align-items:center; }
+.header-btn{ width:40px; height:40px; border-radius:12px; background:#f3f4f6; font-size:16px; position:relative; }
+.net-dot{ width:9px; height:9px; border-radius:50%; background:#16a34a; display:inline-block; margin-right:4px; }
+.net-dot.off{ background:#dc2626; }
+
+/* CONTENT & CUSTOMER HOME */
+.content{ padding:16px; padding-bottom:100px; }
+.section-title{ font-size:20px; font-weight:900; }
+.section-subtitle{ font-size:12px; color:#6b7280; margin-top:4px; margin-bottom:15px; }
+.welcome-card{ padding:19px; border-radius:20px; color:#fff; background:linear-gradient(135deg, #2563eb, #7c3aed); margin-bottom:18px; box-shadow:0 12px 30px rgba(37,99,235,.18); }
+.welcome-small{ font-size:12px; opacity:.85; }
+.welcome-title{ font-size:20px; font-weight:900; margin-top:4px; }
+.welcome-text{ font-size:12px; opacity:.9; margin-top:6px; }
+.search-box{ position:relative; margin-bottom:12px; }
+.search-box input{ width:100%; height:46px; border:1px solid #e5e7eb; background:#fff; border-radius:14px; padding:0 15px 0 42px; outline:none; font-size:13px; }
+.search-icon{ position:absolute; left:15px; top:13px; font-size:16px; }
+.category-list{ display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; scrollbar-width:none; margin-bottom:10px; }
+.category-list::-webkit-scrollbar{ display:none; }
+.category{ flex:none; padding:8px 14px; border-radius:20px; background:#fff; border:1px solid #e5e7eb; color:#4b5563; font-size:12px; font-weight:700; }
+.category.active{ background:#2563eb; border-color:#2563eb; color:#fff; }
+
+/* NEW ARRIVALS HIGHLIGHT STRIP */
+.new-highlight-section{ margin-bottom:18px; }
+.new-highlight-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.new-highlight-title{ font-size:15px; font-weight:900; color:#111827; display:flex; align-items:center; gap:6px; }
+.new-pill-tag{ background:linear-gradient(135deg, #f59e0b, #ef4444); color:#fff; font-size:10px; font-weight:900; padding:2px 8px; border-radius:20px; }
+.new-highlight-scroll{ display:flex; gap:11px; overflow-x:auto; padding-bottom:6px; scrollbar-width:none; }
+.new-highlight-scroll::-webkit-scrollbar{ display:none; }
+.new-highlight-card{ flex:none; width:152px; background:#fff; border:1.5px solid #fde68a; border-radius:16px; overflow:hidden; box-shadow:0 6px 16px rgba(245,158,11,.10); display:flex; flex-direction:column; position:relative; }
+.new-badge-ribbon{ position:absolute; top:8px; left:8px; z-index:2; background:linear-gradient(135deg, #ef4444, #f59e0b); color:#fff; font-size:9px; font-weight:900; padding:3px 8px; border-radius:10px; box-shadow:0 2px 6px rgba(0,0,0,.2); }
+
+/* PRODUCTS GRID */
+.products-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.product-card{ background:#fff; border-radius:18px; overflow:hidden; border:1px solid #edf0f3; box-shadow:0 4px 15px rgba(0,0,0,.035); display:flex; flex-direction:column; position:relative; }
+.product-clickable{ cursor:pointer; position:relative; }
+.product-image{ width:100%; aspect-ratio:1/1; object-fit:cover; background:#f3f4f6; display:block; }
+.product-body{ padding:11px; flex:1; display:flex; flex-direction:column; }
+.product-name{ font-size:13px; font-weight:900; line-height:1.35; min-height:35px; }
+.product-category{ font-size:10px; color:#9ca3af; margin-top:3px; }
+.product-price{ color:#2563eb; font-size:15px; font-weight:900; margin-top:6px; }
+.product-stock{ color:#6b7280; font-size:10px; margin-top:3px; }
+.product-stock.low{ color:#dc2626; font-weight:800; }
+.add-cart{ width:100%; height:36px; border-radius:10px; background:#eff6ff; color:#2563eb; font-size:11px; font-weight:900; margin-top:auto; padding-top:2px; }
+.add-cart:active{ background:#2563eb; color:#fff; }
+
+/* BOTTOM NAV */
+.bottom-nav{ position:fixed; left:0; right:0; bottom:0; z-index:500; height:68px; padding-bottom:env(safe-area-inset-bottom, 0px); background:#fff; border-top:1px solid #e5e7eb; display:flex; align-items:center; justify-content:space-around; }
+.nav-item{ position:relative; width:25%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:#9ca3af; font-size:10px; font-weight:700; }
+.nav-item-icon{ font-size:19px; }
+.nav-item.active{ color:#2563eb; }
+.cart-badge{ position:absolute; top:8px; margin-left:27px; width:18px; height:18px; border-radius:50%; background:#ef4444; color:#fff; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:900; }
+
+/* CART & TOTAL */
+.cart-item{ background:#fff; border-radius:16px; padding:12px; display:flex; gap:11px; margin-bottom:10px; border:1px solid #edf0f3; }
+.cart-image{ width:68px; height:68px; border-radius:12px; object-fit:cover; background:#f3f4f6; }
+.cart-info{ flex:1; }
+.cart-name{ font-size:13px; font-weight:900; }
+.cart-price{ color:#2563eb; font-size:13px; font-weight:900; margin-top:4px; }
+.qty-control{ display:flex; align-items:center; gap:8px; margin-top:8px; }
+.qty-btn{ width:28px; height:28px; border-radius:8px; background:#eff6ff; color:#2563eb; font-weight:900; }
+.qty-number{ min-width:20px; text-align:center; font-weight:900; font-size:12px; }
+.remove{ color:#dc2626; background:none; font-size:11px; margin-top:6px; font-weight:700; }
+.total-card{ background:#fff; border-radius:18px; padding:16px; margin-top:14px; border:1px solid #edf0f3; }
+.total-row{ display:flex; justify-content:space-between; margin-bottom:8px; color:#6b7280; font-size:13px; }
+.total-final{ border-top:1px solid #e5e7eb; padding-top:12px; margin-top:5px; color:#111827; font-size:17px; font-weight:900; }
+
+/* ORDERS & SOCIAL */
+.order-card{ background:#fff; border-radius:17px; padding:15px; margin-bottom:10px; border:1px solid #edf0f3; }
+.order-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.order-id{ font-size:13px; font-weight:900; }
+.order-date{ color:#9ca3af; font-size:10px; margin-top:4px; }
+.order-status{ padding:5px 9px; border-radius:20px; background:#eff6ff; color:#2563eb; font-size:10px; font-weight:900; }
+.order-items{ margin-top:9px; font-size:11px; color:#4b5563; line-height:1.4; }
+.order-bottom{ display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:10px; border-top:1px dashed #e5e7eb; }
+.order-total{ font-size:16px; font-weight:900; color:#2563eb; }
+.social-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+.social-card{ background:#fff; border:1px solid #edf0f3; border-radius:17px; padding:18px 12px; text-align:center; text-decoration:none; color:#111827; display:flex; flex-direction:column; align-items:center; justify-content:center; transition:.15s; box-shadow:0 4px 12px rgba(0,0,0,.03); }
+.social-card:active{ transform:scale(.97); border-color:#2563eb; }
+.social-icon-wrap{ width:46px; height:46px; border-radius:14px; display:flex; align-items:center; justify-content:center; margin-bottom:8px; }
+.social-name{ font-size:13px; font-weight:900; }
+.social-handle{ font-size:10px; color:#6b7280; margin-top:2px; word-break:break-all; }
+
+/* ADMIN & STAFF PANEL */
+.stats-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+@media(min-width:750px){ .stats-grid{ grid-template-columns:repeat(4,minmax(0,1fr)); } }
+.stat-card{ background:#fff; border-radius:16px; padding:14px; border:1px solid #edf0f3; }
+.stat-icon{ width:34px; height:34px; border-radius:10px; background:#eff6ff; display:flex; align-items:center; justify-content:center; font-size:16px; }
+.stat-name{ color:#6b7280; font-size:11px; margin-top:8px; }
+.stat-value{ font-size:18px; font-weight:900; margin-top:2px; }
+.admin-tabs{ display:flex; gap:7px; overflow-x:auto; padding-bottom:6px; margin-bottom:14px; }
+.admin-tab{ position:relative; flex:none; padding:9px 14px; border-radius:20px; border:1px solid #e5e7eb; background:#fff; color:#6b7280; font-size:12px; font-weight:800; }
+.admin-tab.active{ background:#2563eb; color:#fff; border-color:#2563eb; }
+.tab-pill{ display:inline-block; background:#ef4444; color:#fff; font-size:10px; font-weight:900; padding:1px 6px; border-radius:10px; margin-left:4px; }
+.admin-section-header{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+.admin-section-title{ font-size:15px; font-weight:900; }
+.add-button{ padding:8px 12px; border-radius:10px; background:#2563eb; color:#fff; font-size:11px; font-weight:900; }
+.pdf-button{ padding:8px 12px; border-radius:10px; background:#dc2626; color:#fff; font-size:11px; font-weight:900; }
+
+/* WALK-IN POS WORKSPACE */
+.pos-layout{ display:grid; grid-template-columns:1fr; gap:14px; }
+.pos-box{ background:#fff; border-radius:18px; padding:14px; border:1px solid #edf0f3; }
+.barcode-bar{ display:flex; gap:8px; margin-bottom:12px; }
+.barcode-input{ flex:1; height:44px; border:2px solid #2563eb; border-radius:12px; padding:0 12px; font-size:13px; font-weight:700; outline:none; background:#f8fafc; }
+.scan-btn{ height:44px; padding:0 14px; border-radius:12px; background:#111827; color:#fff; font-size:12px; font-weight:800; display:flex; align-items:center; gap:5px; }
+.pos-mini-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; max-height:390px; overflow-y:auto; }
+@media(min-width:550px){ .pos-mini-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+.pos-item-card{ border:1px solid #e5e7eb; border-radius:13px; overflow:hidden; background:#fff; cursor:pointer; transition:.15s; display:flex; flex-direction:column; }
+.pos-item-card:active{ transform:scale(.97); border-color:#2563eb; background:#eff6ff; }
+.pos-item-img{ width:100%; height:76px; object-fit:cover; background:#f3f4f6; display:block; }
+.pos-item-body{ padding:8px; flex:1; display:flex; flex-direction:column; }
+.pos-item-name{ font-size:11.5px; font-weight:800; line-height:1.3; height:30px; overflow:hidden; }
+.pos-item-price{ color:#2563eb; font-size:13px; font-weight:900; margin-top:4px; }
+.pos-item-stock{ font-size:10px; color:#6b7280; margin-top:2px; }
+.pos-cart-row{ display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #f3f4f6; gap:8px; }
+
+/* ADMIN PRODUCT, ORDER, USER, PROFIT CARDS */
+.admin-product{ background:#fff; border-radius:16px; padding:11px; display:flex; gap:11px; margin-bottom:9px; border:1px solid #edf0f3; }
+.admin-product.low-alert{ border:1.5px solid #fca5a5; background:#fffafa; }
+.admin-product-image{ width:66px; height:66px; border-radius:12px; object-fit:cover; background:#f3f4f6; }
+.admin-product-info{ flex:1; }
+.admin-product-name{ font-size:13px; font-weight:900; }
+.admin-product-price{ color:#2563eb; font-size:13px; font-weight:900; margin-top:3px; }
+.admin-product-stock{ color:#6b7280; font-size:10px; margin-top:3px; }
+.admin-actions{ display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+.edit-button, .delete-button, .print-button{ padding:6px 10px; border-radius:8px; font-size:11px; font-weight:800; }
+.edit-button{ background:#eff6ff; color:#2563eb; }
+.delete-button{ background:#fef2f2; color:#dc2626; }
+.print-button{ background:#f0fdf4; color:#16a34a; }
+.admin-order{ background:#fff; border-radius:17px; padding:14px; margin-bottom:10px; border:1px solid #edf0f3; }
+.admin-order-row{ display:flex; justify-content:space-between; gap:10px; }
+.admin-order-customer{ font-size:13px; font-weight:900; }
+.admin-order-phone{ font-size:11px; color:#6b7280; margin-top:3px; }
+.admin-order-total{ color:#2563eb; font-size:15px; font-weight:900; text-align:right; }
+.badge-type{ display:inline-block; padding:2px 7px; border-radius:6px; font-size:9px; font-weight:900; margin-left:5px; background:#f3f4f6; color:#374151; }
+.badge-new{ background:#fef3c7; color:#b45309; }
+.badge-instore{ background:#f3e8ff; color:#7e22ce; }
+.badge-primary-admin{ background:#dbeafe; color:#1d4ed8; }
+.status-select{ width:100%; height:38px; border:1px solid #e5e7eb; border-radius:10px; margin-top:10px; padding:0 10px; background:#fff; outline:none; font-size:12px; font-weight:700; }
+
+/* USERS FILTER & CARD */
+.user-filter-bar{ background:#fff; border:1px solid #edf0f3; border-radius:15px; padding:10px; margin-bottom:12px; }
+.user-filter-pills{ display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-top:8px; scrollbar-width:none; }
+.user-filter-pills::-webkit-scrollbar{ display:none; }
+.filter-pill{ flex:none; padding:6px 12px; border-radius:20px; background:#f3f4f6; color:#4b5563; font-size:11px; font-weight:800; }
+.filter-pill.active{ background:#111827; color:#fff; }
+.user-card{ background:#fff; border-radius:17px; padding:14px; margin-bottom:10px; border:1px solid #edf0f3; display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; }
+.user-card.blocked-user{ border-color:#fecaca; background:#fffafa; }
+.user-name{ font-size:14px; font-weight:900; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.user-detail{ color:#6b7280; font-size:11px; margin-top:3px; line-height:1.45; }
+.online-badge{ display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:800; color:#16a34a; background:#f0fdf4; padding:2px 7px; border-radius:10px; }
+.offline-badge{ display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:800; color:#6b7280; background:#f3f4f6; padding:2px 7px; border-radius:10px; }
+.blocked-badge{ display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:900; color:#dc2626; background:#fef2f2; padding:2px 7px; border-radius:10px; }
+.role-badge{ display:inline-block; padding:4px 9px; background:#eff6ff; color:#2563eb; border-radius:20px; font-size:10px; font-weight:900; margin-top:6px; }
+
+.profit-summary-box{ background:#fff; border-radius:16px; padding:14px; border:1px solid #edf0f3; margin-bottom:12px; }
+.qr-preview-card{ display:flex; align-items:center; justify-content:space-between; gap:12px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px; padding:10px; margin-top:8px; }
+.toggle-row{ display:flex; align-items:center; justify-content:space-between; background:#f8fafc; border:1px solid #e5e7eb; border-radius:12px; padding:10px 12px; margin-bottom:10px; }
+.toggle-row input[type="checkbox"]{ width:20px; height:20px; accent-color:#2563eb; }
+.social-setting-row{ background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:10px; margin-bottom:8px; }
+
+/* MODALS */
+.modal{ position:fixed; inset:0; z-index:2000; background:rgba(0,0,0,.55); display:flex; align-items:flex-end; justify-content:center; }
+@media(min-width:600px){ .modal{ align-items:center; padding:16px; } .modal-box{ border-radius:24px !important; } }
+.modal-box{ width:100%; max-width:520px; max-height:92vh; overflow-y:auto; background:#fff; border-radius:24px 24px 0 0; padding:20px; padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px)); }
+.modal-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.modal-title{ font-size:17px; font-weight:900; }
+.close-btn{ width:34px; height:34px; border-radius:10px; background:#f3f4f6; font-size:18px; }
+.checkout-section{ background:#f8fafc; border-radius:16px; padding:14px; margin-bottom:12px; }
+.checkout-section-title{ font-size:13px; font-weight:900; margin-bottom:10px; }
+.payment-option{ background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:11px; display:flex; align-items:center; gap:9px; margin-bottom:7px; font-size:12px; font-weight:700; }
+.payment-option input{ accent-color:#2563eb; }
+
+/* RECEIPT / VOUCHER STYLING (SAFE FOR MYANMAR FONT & PDF) */
+.receipt-paper{
+  background:#ffffff;
+  border:2px solid #000000;
+  padding:14px;
+  border-radius:6px;
+  font-family: Arial, "Noto Sans Myanmar", "Myanmar Text", sans-serif;
+  color:#000000 !important;
+  font-weight:700;
+  font-size:12px;
+  line-height:1.65;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.receipt-paper *{ color:#000000 !important; }
+.receipt-center{ text-align:center; }
+.receipt-divider{ border-top:1.5px dashed #000000; margin:8px 0; }
+.receipt-row{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin:4px 0; }
+
+/* EMPTY & TOAST */
+.empty{ width:100%; padding:40px 15px; text-align:center; color:#9ca3af; }
+.empty-icon{ font-size:38px; margin-bottom:8px; }
+.empty-title{ font-size:13px; font-weight:800; color:#6b7280; }
+.toast{ position:fixed; left:50%; bottom:85px; transform:translate(-50%,20px); z-index:9999; background:#111827; color:#fff; padding:11px 16px; border-radius:12px; font-size:12px; opacity:0; pointer-events:none; transition:.25s; max-width:88%; text-align:center; }
+.toast.show{ opacity:1; transform:translate(-50%,0); }
+
+/* TABLET & PC ENHANCEMENTS */
+@media(min-width:650px){ .products-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(min-width:768px){
+  .pos-layout{ grid-template-columns:1.35fr 1fr; align-items:start; }
+  .bottom-nav{
+    max-width:560px;
+    margin:0 auto;
+    border-radius:20px 20px 0 0;
+    border-left:1px solid #e5e7eb;
+    border-right:1px solid #e5e7eb;
+    box-shadow:0 -4px 20px rgba(0,0,0,0.06);
+  }
+}
+@media(min-width:950px){ .products-grid{ grid-template-columns:repeat(4,minmax(0,1fr)); } .content{ max-width:1120px; margin:auto; } }
+@media(min-width:1024px){
+  #adminProductList, #adminOrderList, #onlineOrderList, #adminCreditList{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
+  }
+  .admin-product, .admin-order{ margin-bottom:0; }
+}
+@media print{ body *{ visibility:hidden; } #printArea, #printArea *{ visibility:visible; } #printArea{ position:fixed; left:0; top:0; width:100%; padding:4px; margin:0; border:none; } }
+</style>
+</head>
+<body>
+
+<!-- GLOBAL LOADING OVERLAY -->
+<div id="globalLoadingOverlay" class="loading-overlay hidden">
+  <div class="spinner"></div>
+  <div id="loadingOverlayText" class="loading-text">ခနစောင့်အုံးနော် လိုင်းသိပ်မကောင်းလို့ လည်လိုက်အုံးမယ်...</div>
+</div>
+
+<!-- 1. LOGIN / SIGNUP PAGE -->
+<div id="authPage" class="page">
+  <div class="auth-screen">
+    <div class="auth-card">
+      <div class="app-logo">POS</div>
+
+      <!-- LOGIN BOX -->
+      <div id="loginBox">
+        <div class="auth-title">Welcome Back</div>
+        <div class="auth-subtitle">ဆိုင်အကောင့်ထဲ ဝင်ပါ (Admin / ဝန်ထမ်း / Customer)</div>
+        <div class="input-group">
+          <label class="input-label">ဖုန်းနံပါတ် / Email</label>
+          <input id="loginIdentity" class="input" type="text">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Password</label>
+          <div class="password-wrap">
+            <input id="loginPassword" class="input" type="password" onkeydown="if(event.key==='Enter') handleLogin()">
+            <button type="button" class="eye-toggle-btn" title="Password ကြည့်ရန်" onclick="togglePasswordVisibility('loginPassword', this)">👁️</button>
+          </div>
+        </div>
+        <button id="loginBtn" class="btn-primary" onclick="handleLogin()">Login</button>
+        <div class="auth-switch">
+          အကောင့်မရှိသေးဘူးလား? <span onclick="showSignup()">Sign Up</span>
+        </div>
+      </div>
+
+      <!-- SIGNUP BOX -->
+      <div id="signupBox" class="hidden">
+        <div class="auth-title">Create Account</div>
+        <div class="auth-subtitle">Customer အကောင့်အသစ်ဖွင့်ပါ (Gmail OTP 5 လုံး လိုအပ်ပါသည်)</div>
+
+        <button type="button" class="tutorial-btn" onclick="openRegisterTutorial()">
+          ▶️ register လုပ်နည်းကြည့်ရန်
+        </button>
+
+        <div class="input-group">
+          <label class="input-label">အမည်<span class="req-star">*</span></label>
+          <input id="signupName" class="input" type="text">
+        </div>
+        <div class="input-group">
+          <label class="input-label">ဖုန်းနံပါတ်<span class="req-star">*</span></label>
+          <input id="signupPhone" class="input" type="tel">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Gmail ထည့်ပါ<span class="req-star">*</span></label>
+          <div class="input-row">
+            <input id="signupEmail" class="input" type="email" placeholder="example@gmail.com">
+            <button id="sendOtpBtn" type="button" class="btn-secondary" onclick="sendSignupOtp()">OTP ပို့မည်</button>
+          </div>
+        </div>
+        <div id="otpInputGroup" class="input-group hidden">
+          <label class="input-label">Gmail ထဲရောက်လာသော ၅ လုံး OTP Code<span class="req-star">*</span></label>
+          <input id="signupOtp" class="input" type="text" maxlength="5" inputmode="numeric" placeholder="12345">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Password<span class="req-star">*</span></label>
+          <div class="password-wrap">
+            <input id="signupPassword" class="input" type="password" onkeydown="if(event.key==='Enter') handleSignup()">
+            <button type="button" class="eye-toggle-btn" title="Password ကြည့်ရန်" onclick="togglePasswordVisibility('signupPassword', this)">👁️</button>
+          </div>
+        </div>
+        <button id="signupBtn" class="btn-primary" onclick="handleSignup()">Sign Up</button>
+        <div class="auth-switch">
+          အကောင့်ရှိပြီးသားလား? <span onclick="showLogin()">Login</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. CUSTOMER APP PAGE -->
+<div id="customerPage" class="page hidden">
+  <header class="app-header">
+    <div class="header-left">
+      <div class="header-logo">POS</div>
+      <div>
+        <div class="header-title shop-name-display">My Shop</div>
+        <div class="header-subtitle"><span class="net-dot" id="custNetDot"></span>Online Store</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="header-btn" title="Refresh" onclick="syncFromSheet(true, true)">🔄</button>
+      <button class="header-btn" title="Logout" onclick="logout()">⎋</button>
+    </div>
+  </header>
+  <div id="custOfflineBar" class="offline-bar hidden">
+    <span id="custOfflineText">⚠️ အင်တာနက်ပြတ်တောက်နေပါသည် (Cached Data ပြသနေသည်)</span>
+  </div>
+
+  <main id="customerHome" class="content">
+    <div class="welcome-card">
+      <div class="welcome-small">မင်္ဂလာပါ 👋</div>
+      <div id="customerName" class="welcome-title">Customer</div>
+      <div class="welcome-text">ပစ္စည်းပုံကိုနှိပ်ပြီး အသေးစိတ်ကြည့်ရှု ဝယ်ယူနိုင်ပါတယ်။</div>
+    </div>
+
+    <div id="newProductsSection" class="new-highlight-section hidden">
+      <div class="new-highlight-header">
+        <div class="new-highlight-title">✨ အသစ်ရောက်သောပစ္စည်းများ <span class="new-pill-tag">NEW</span></div>
+      </div>
+      <div id="newProductsScroll" class="new-highlight-scroll"></div>
+    </div>
+
+    <div class="section-title">ပစ္စည်းများ</div>
+    <div class="section-subtitle">ရနိုင်သောပစ္စည်းများကို ကြည့်ရှုပါ</div>
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input id="productSearch" type="text" placeholder="ပစ္စည်းရှာရန်..." oninput="renderProducts()">
+    </div>
+    <div id="categoryList" class="category-list"></div>
+    <div id="productsGrid" class="products-grid"></div>
+  </main>
+
+  <main id="customerCart" class="content hidden">
+    <div class="section-title">ဈေးခြင်းတောင်း 🛒</div>
+    <div class="section-subtitle">ဝယ်ယူမည့်ပစ္စည်းများ</div>
+    <div id="cartList"></div>
+    <div id="cartTotal" class="total-card"></div>
+  </main>
+
+  <main id="customerOrders" class="content hidden">
+    <div class="section-title">ကျွန်ုပ်၏အော်ဒါများ</div>
+    <div class="section-subtitle">မှာယူထားသောပစ္စည်းများနှင့် ဘောင်ချာများ</div>
+    <div id="ordersList"></div>
+  </main>
+
+  <main id="customerContact" class="content hidden">
+    <div class="section-title">ဆိုင်ကိုဆက်သွယ်ရန်</div>
+    <div class="section-subtitle" id="contactShopInfo">ဆိုင်လိပ်စာနှင့် ဖုန်းနံပါတ်</div>
+    <div id="customerSocialGrid" class="social-grid"></div>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="nav-item active" onclick="customerNav('home',this)">
+      <div class="nav-item-icon">🏠</div>
+      <div>Home</div>
+    </div>
+    <div class="nav-item" onclick="customerNav('cart',this)">
+      <div class="nav-item-icon">🛒</div>
+      <div>Cart</div>
+      <span id="cartBadge" class="cart-badge hidden">0</span>
+    </div>
+    <div class="nav-item" onclick="customerNav('orders',this)">
+      <div class="nav-item-icon">📦</div>
+      <div>Orders</div>
+    </div>
+    <div class="nav-item" onclick="customerNav('contact',this)">
+      <div class="nav-item-icon">💬</div>
+      <div>Contact</div>
+    </div>
+  </nav>
+</div>
+
+<!-- 3. ADMIN & STAFF MANAGEMENT / POS PAGE -->
+<div id="adminPage" class="page hidden">
+  <header class="app-header">
+    <div class="header-left">
+      <div class="header-logo" id="panelLogo">A</div>
+      <div>
+        <div class="header-title" id="panelTitle">Admin Panel</div>
+        <div class="header-subtitle"><span class="net-dot" id="adminNetDot"></span><span id="panelUserBadge">Admin • My Shop</span></div>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="header-btn" title="Refresh & Sync" onclick="manualSyncAll()">🔄</button>
+      <button class="header-btn" title="Logout" onclick="logout()">⎋</button>
+    </div>
+  </header>
+
+  <div id="adminOfflineBar" class="offline-bar hidden">
+    <span id="adminOfflineText">⚠️ Offline Mode</span>
+    <button type="button" id="syncQueueBtn" class="sync-now-btn hidden" onclick="flushOfflineQueue(true)">Sync Now</button>
+  </div>
+
+  <main class="content">
+    <div id="adminStatsGrid" class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <div class="stat-name">ပစ္စည်းအမျိုးအစား</div>
+        <div id="statProducts" class="stat-value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div class="stat-name">ယနေ့အမြတ်</div>
+        <div id="statTodayProfit" class="stat-value" style="color:#16a34a;">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📈</div>
+        <div class="stat-name">ယခုလအမြတ်</div>
+        <div id="statMonthProfit" class="stat-value" style="color:#2563eb;">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📒</div>
+        <div class="stat-name">အကြွေးကျန်စုစုပေါင်း</div>
+        <div id="statCreditsTotal" class="stat-value" style="color:#dc2626;">0</div>
+      </div>
+    </div>
+
+    <div class="admin-tabs">
+      <button id="tabPosBtn" class="admin-tab active" onclick="adminTab('pos',this)">🧾 POS အရောင်း</button>
+      <button id="tabOnlineOrdersBtn" class="admin-tab" onclick="adminTab('onlineOrders',this)">🔔 Online Orders <span id="pendingOrderBadge" class="tab-pill hidden">0</span></button>
+      <button id="tabOrdersBtn" class="admin-tab" onclick="adminTab('orders',this)">📋 အရောင်းနှင့်အမြတ်</button>
+      <button id="tabCreditsBtn" class="admin-tab" onclick="adminTab('credits',this)">📒 အကြွေးစာရင်း</button>
+      <button id="tabProductsBtn" class="admin-tab" onclick="adminTab('products',this)">📦 ပစ္စည်းများ</button>
+      <button id="tabStockBtn" class="admin-tab" onclick="adminTab('stock',this)">🔄 Stock In/Out</button>
+      <button id="tabUsersBtn" class="admin-tab admin-only" onclick="adminTab('users',this)">👥 ဝန်ထမ်း/Users</button>
+      <button id="tabSettingsBtn" class="admin-tab admin-only" onclick="adminTab('settings',this)">⚙️ Settings</button>
+    </div>
+
+    <!-- POS TAB -->
+    <section id="adminPos">
+      <div class="admin-section-header">
+        <div class="admin-section-title">🧾 POS အမြန်အရောင်းစနစ်</div>
+      </div>
+      <div class="pos-layout">
+        <div class="pos-box">
+          <div class="barcode-bar">
+            <input id="posBarcodeInput" class="barcode-input" type="text" placeholder="Barcode ဖတ်ပါ သို့မဟုတ် အမည်ရှာပါ..." onkeydown="handlePosBarcodeEnter(event)" oninput="debouncedRenderPosProducts()">
+            <button type="button" class="scan-btn" onclick="openScannerModal('pos')">📷 Scan</button>
+          </div>
+          <div id="posProductsGrid" class="pos-mini-grid"></div>
+        </div>
+        <div class="pos-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong style="font-size:14px;">လက်ရှိဘောင်ချာစာရင်း</strong>
+            <button type="button" style="background:#fef2f2;color:#dc2626;padding:5px 9px;border-radius:8px;font-size:11px;font-weight:800;" onclick="clearPosCart()">ရှင်းလင်းမည်</button>
+          </div>
+          <div id="posCartList" style="min-height:110px;max-height:240px;overflow-y:auto;"></div>
+          <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #e5e7eb;">
+            <div class="input-row" style="margin-bottom:8px;">
+              <div style="flex:1;">
+                <label class="input-label">ဝယ်သူအမည်</label>
+                <input id="posCustomerName" class="input" style="height:40px;font-size:12px;">
+              </div>
+              <div style="flex:1;">
+                <label class="input-label">ဖုန်းနံပါတ်</label>
+                <input id="posCustomerPhone" class="input" style="height:40px;font-size:12px;">
+              </div>
+            </div>
+            <div class="input-group" style="margin-bottom:8px;">
+              <label class="input-label">လိပ်စာ / မှတ်ချက် (Voucher တွင်ဖော်ပြရန်)</label>
+              <input id="posCustomerAddress" class="input" style="height:38px;font-size:12px;" placeholder="ဆိုင်တွင်းဝယ်ယူမှု သို့မဟုတ် လိပ်စာ">
+            </div>
+            <div class="input-row" style="margin-bottom:8px;">
+              <div style="flex:1;">
+                <label class="input-label">ငွေချေစနစ်</label>
+                <select id="posPayment" class="input" style="height:40px;font-size:12px;font-weight:700;">
+                  <option value="Cash">💵 ငွေသား (Cash)</option>
+                  <option value="KBZPay">💙 KBZPay</option>
+                  <option value="WavePay">💜 WavePay</option>
+                </select>
+              </div>
+              <div style="flex:1;">
+                <label class="input-label">ပေးငွေ (MMK)<span class="req-star">*</span></label>
+                <input id="posPaidAmount" class="input" type="number" min="0" style="height:40px;font-size:13px;font-weight:900;border-color:#2563eb;" oninput="updatePosTotals()">
+              </div>
+            </div>
+            <div class="total-row" style="font-weight:900;color:#111827;font-size:15px;">
+              <span>စုစုပေါင်းကျသင့်ငွေ</span>
+              <span id="posTotalDisplay" style="color:#2563eb;">0 MMK</span>
+            </div>
+            <div class="total-row" style="font-size:13px;">
+              <span>ပြန်အမ်းငွေ (Change)</span>
+              <span id="posChangeDisplay" style="color:#16a34a;font-weight:800;">0 MMK</span>
+            </div>
+            <div id="posDueRow" class="total-row hidden" style="font-size:13px;">
+              <span style="color:#dc2626;font-weight:800;">အကြွေးကျန်ငွေ</span>
+              <span id="posDueDisplay" style="color:#dc2626;font-weight:900;">0 MMK</span>
+            </div>
+            <button id="posCheckoutBtn" class="btn-primary btn-success" style="margin-top:8px;" onclick="initiatePosCheckout()">✅ ငွေရှင်းပြီး ဘောင်ချာထုတ်မည်</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONLINE ORDERS TAB -->
+    <section id="adminOnlineOrders" class="hidden">
+      <div class="admin-section-header">
+        <div class="admin-section-title">🔔 Customer Online အော်ဒါများ</div>
+      </div>
+      <div id="onlineOrderList"></div>
+    </section>
+
+    <!-- SALES & PROFIT TAB -->
+    <section id="adminOrders" class="hidden">
+      <div class="admin-section-header">
+        <div class="admin-section-title">📋 အရောင်းစာရင်းနှင့် အမြတ်ငွေ</div>
+        <button type="button" class="pdf-button" onclick="exportSalesReportPDF()">📄 PDF ထုတ်ရန်</button>
+      </div>
+      <div class="profit-summary-box">
+        <div class="input-row" style="margin-bottom:10px;flex-wrap:wrap;">
+          <select id="reportPeriodSelect" class="input" style="flex:1;min-width:140px;height:38px;font-size:12px;font-weight:800;" onchange="handleReportPeriodChange()">
+            <option value="ALL">စာရင်းအားလုံး (All Time)</option>
+            <option value="TODAY">ယနေ့စာရင်း (Today)</option>
+            <option value="MONTH">ယခုလချုပ် (This Month)</option>
+            <option value="CUSTOM">ရက်စွဲရွေးချယ်ရန် (From - To)</option>
+          </select>
+          <input id="orderSearchInput" class="input" style="flex:1;min-width:150px;height:38px;font-size:12px;" placeholder="ဘောင်ချာ / အမည် ရှာရန်..." oninput="renderAdminOrders()">
+        </div>
+        <div id="customDateRangeRow" class="input-row hidden" style="margin-bottom:10px;">
+          <div style="flex:1;">
+            <label class="input-label">မှ (Start Date)</label>
+            <input id="reportStartDate" type="date" class="input" style="height:38px;font-size:12px;" onchange="renderAdminOrders()">
+          </div>
+          <div style="flex:1;">
+            <label class="input-label">အထိ (End Date)</label>
+            <input id="reportEndDate" type="date" class="input" style="height:38px;font-size:12px;" onchange="renderAdminOrders()">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;background:#f8fafc;padding:10px;border-radius:12px;">
+          <div>
+            <div style="font-size:10px;color:#6b7280;">စုစုပေါင်းရောင်းရငွေ</div>
+            <div id="filteredSalesSum" style="font-size:14px;font-weight:900;color:#2563eb;margin-top:2px;">0 MMK</div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:#6b7280;">အသားတင်အမြတ်ငွေ</div>
+            <div id="filteredProfitSum" style="font-size:14px;font-weight:900;color:#16a34a;margin-top:2px;">0 MMK</div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:#6b7280;">ဘောင်ချာအရေအတွက်</div>
+            <div id="filteredCountSum" style="font-size:14px;font-weight:900;color:#111827;margin-top:2px;">0</div>
+          </div>
+        </div>
+      </div>
+      <div id="adminOrderList"></div>
+    </section>
+
+    <!-- CREDITS TAB -->
+    <section id="adminCredits" class="hidden">
+      <div class="admin-section-header">
+        <div class="admin-section-title">📒 Customer အကြွေးစာရင်း (Credits Sheet)</div>
+      </div>
+      <div id="adminCreditList"></div>
+    </section>
+
+    <!-- PRODUCTS TAB -->
+    <section id="adminProducts" class="hidden">
+      <div class="admin-section-header">
+        <div class="admin-section-title">📦 ပစ္စည်းစာရင်း စီမံခန့်ခွဲမှု</div>
+        <button type="button" class="add-button admin-only" onclick="openProductModal()">+ ပစ္စည်းအသစ်ထည့်</button>
+      </div>
+      <div id="adminProductList"></div>
+    </section>
+
+    <!-- STOCK TAB -->
+    <section id="adminStock" class="hidden">
+      <div class="admin-section-header">
+        <div class="admin-section-title">🔄 Stock In / Out စီမံခန့်ခွဲမှု</div>
+      </div>
+      <div class="pos-box">
+        <div class="input-group">
+          <label class="input-label">Product (ပစ္စည်းရွေးရန် သို့မဟုတ် Scan ဖတ်ရန်)<span class="req-star">*</span></label>
+          <div class="input-row">
+            <select id="stockProductSelect" class="input" style="flex:1;" onchange="renderSelectedStockProductCard()"></select>
+            <button type="button" class="scan-btn" onclick="openScannerModal('stock')">📷 Scan</button>
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1;">
+            <label class="input-label">QTY (အရေအတွက်)<span class="req-star">*</span></label>
+            <input id="stockAdjustQty" class="input" type="number" min="1">
+          </div>
+          <div class="input-group" style="flex:1;">
+            <label class="input-label">Action<span class="req-star">*</span></label>
+            <select id="stockAdjustAction" class="input" style="font-weight:800;">
+              <option value="IN">➕ Stock In (အဝင်ပေါင်းမည်)</option>
+              <option value="OUT">➖ Stock Out (အထွက်နှုတ်မည်)</option>
+            </select>
+          </div>
+        </div>
+        <button id="saveStockAdjustBtn" class="btn-primary" onclick="submitStockAdjustment()">သိမ်းမည်</button>
+        <div id="selectedStockProductInfo" style="margin-top:16px;"></div>
+      </div>
+    </section>
+
+    <!-- USERS TAB -->
+    <section id="adminUsers" class="hidden">
+      <div class="admin-section-header">
+        <div class="admin-section-title">👥 ဝန်ထမ်းနှင့် အသုံးပြုသူများ</div>
+        <button type="button" class="add-button" onclick="openStaffModal()">+ ဝန်ထမ်းအကောင့်ဖွင့်</button>
+      </div>
+
+      <div class="user-filter-bar">
+        <input id="userSearchInput" class="input" style="height:38px;font-size:12px;" placeholder="အမည်၊ ဖုန်းနံပါတ် သို့မဟုတ် Email ဖြင့် ရှာရန်..." oninput="renderAdminUsers()">
+        <div class="user-filter-pills">
+          <button type="button" class="filter-pill active" data-ufilter="ALL" onclick="setUserFilter('ALL', this)">အားလုံး</button>
+          <button type="button" class="filter-pill" data-ufilter="ONLINE" onclick="setUserFilter('ONLINE', this)">🟢 Online</button>
+          <button type="button" class="filter-pill" data-ufilter="OFFLINE" onclick="setUserFilter('OFFLINE', this)">⚪ Offline</button>
+          <button type="button" class="filter-pill" data-ufilter="BLOCKED" onclick="setUserFilter('BLOCKED', this)">🚫 Blocked</button>
+        </div>
+      </div>
+
+      <div id="adminUserList"></div>
+    </section>
+
+    <!-- SETTINGS TAB -->
+    <section id="adminSettings" class="hidden">
+      <div class="admin-section-header">
+        <div class="admin-section-title">⚙️ ဆိုင်အချက်အလက်နှင့် Social Links</div>
+      </div>
+      <div class="checkout-section">
+        <div class="checkout-section-title">ဆိုင်အခြေခံအချက်အလက် (ဘောင်ချာခေါင်းစဉ်)</div>
+        <div class="input-group">
+          <label class="input-label">ဆိုင်အမည်</label>
+          <input id="settingShopName" class="input">
+        </div>
+        <div class="input-group">
+          <label class="input-label">ဖုန်းနံပါတ်</label>
+          <input id="settingPhone" class="input">
+        </div>
+        <div class="input-group">
+          <label class="input-label">ဆိုင်လိပ်စာ</label>
+          <textarea id="settingAddress" class="input" style="height:75px;padding-top:10px;"></textarea>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Register လုပ်နည်း Video Link (YouTube / Facebook)</label>
+          <input id="settingTutorialUrl" class="input" placeholder="https://...">
+        </div>
+      </div>
+
+      <div class="checkout-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div class="checkout-section-title" style="margin-bottom:0;">🌐 ဆိုင်၏ Social Accounts / Links</div>
+          <button type="button" class="add-button" onclick="addSocialLinkRow()">+ Social ထပ်ထည့်မည်</button>
+        </div>
+        <p style="font-size:11px;color:#6b7280;margin-bottom:10px;">Link အလွတ်ထားခဲ့သော Social များကို Customer ဘက်တွင် ပြသမည်မဟုတ်ပါ။ Viber/Phone အတွက် ဖုန်းနံပါတ် သို့မဟုတ် viber://chat?number=... ထည့်နိုင်ပါသည်။</p>
+        <div id="settingsSocialList"></div>
+      </div>
+
+      <button id="saveSettingsBtn" class="btn-primary" onclick="saveShopSettings()">Save All Settings</button>
+    </section>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div id="productDetailModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">ပစ္စည်းအသေးစိတ်</div>
+      <button type="button" class="close-btn" onclick="closeModal('productDetailModal')">×</button>
+    </div>
+    <div id="productDetailContent"></div>
+  </div>
+</div>
+
+<!-- PRODUCT ADD/EDIT MODAL -->
+<div id="productModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div id="productModalTitle" class="modal-title">ပစ္စည်းအသစ်ထည့်ရန်</div>
+      <button type="button" class="close-btn" onclick="closeModal('productModal')">×</button>
+    </div>
+    <input id="editProductId" type="hidden">
+    <div class="input-group">
+      <label class="input-label">ပစ္စည်းအမည်<span class="req-star">*</span></label>
+      <input id="newProductName" class="input" oninput="updateProductQrPreview()">
+    </div>
+    <div class="input-group">
+      <label class="input-label">Barcode / QR Code<span class="req-star">*</span></label>
+      <div class="input-row">
+        <input id="newProductBarcode" class="input" oninput="updateProductQrPreview()">
+        <button type="button" class="btn-secondary" onclick="generateAutoBarcode()">🔄 Auto</button>
+        <button type="button" class="btn-secondary" onclick="openScannerModal('product')">📷 Scan</button>
+      </div>
+      <div class="qr-preview-card">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div id="productQrBox" style="background:#fff;padding:6px;border-radius:8px;border:1px solid #e5e7eb;"></div>
+          <div>
+            <div style="font-size:12px;font-weight:900;">QR Code စတစ်ကာ (High-Res)</div>
+            <div id="qrCodeTextLabel" style="font-size:11px;color:#6b7280;margin-top:2px;">-</div>
+          </div>
+        </div>
+        <button type="button" class="btn-secondary" style="background:#16a34a;color:#fff;" onclick="downloadProductQrImage()">💾 QR သိမ်းမည်</button>
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="input-group" style="flex:1;">
+        <label class="input-label">ဝယ်ဈေး (MMK)<span class="req-star">*</span></label>
+        <input id="newProductBuyPrice" class="input" type="number" min="0" oninput="validatePriceRelation()">
+      </div>
+      <div class="input-group" style="flex:1;">
+        <label class="input-label">ရောင်းဈေး (MMK)<span class="req-star">*</span></label>
+        <input id="newProductPrice" class="input" type="number" min="0" oninput="validatePriceRelation()">
+      </div>
+    </div>
+    <div id="priceWarningText" class="hidden" style="color:#dc2626;font-size:11px;font-weight:800;margin-top:-8px;margin-bottom:10px;">
+      ⚠️ ရောင်းဈေးသည် ဝယ်ဈေးထက် နည်းနေပါသည် (ရောင်းဈေး ပိုများရပါမည်)
+    </div>
+    <div class="input-row">
+      <div class="input-group" style="flex:1;">
+        <label class="input-label">လက်ကျန် (Stock)<span class="req-star">*</span></label>
+        <input id="newProductStock" class="input" type="number" min="0">
+      </div>
+      <div class="input-group" style="flex:1;">
+        <label class="input-label">လက်ကျန်နည်း သတိပေး<span class="req-star">*</span></label>
+        <input id="newProductLowStock" class="input" type="number" min="0" value="5">
+      </div>
+    </div>
+    <div class="input-group">
+      <label class="input-label">Category<span class="req-star">*</span></label>
+      <select id="newProductCategory" class="input" onchange="handleCategorySelectChange(this)"></select>
+      <div id="newCategoryInputRow" class="input-row hidden" style="margin-top:8px;">
+        <input id="customCategoryName" class="input" type="text">
+        <button type="button" class="btn-secondary" style="background:#2563eb;color:#fff;" onclick="confirmAddNewCategory()">ထည့်မည်</button>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div style="font-size:12px;font-weight:900;">✨ အသစ်ရောက်ပစ္စည်း (New Product Highlight)</div>
+        <div style="font-size:10px;color:#6b7280;">Customer စာမျက်နှာထိပ်ဆုံးတွင် အထူးပြသမည်</div>
+      </div>
+      <input id="newProductIsNew" type="checkbox">
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div style="font-size:12px;font-weight:900;">🛒 Online Shop တွင် ရောင်းချမည်</div>
+        <div style="font-size:10px;color:#6b7280;">ပိတ်ထားပါက ဆိုင်တွင်း POS ၌သာ ရောင်းချပြီး Customer ဘက်တွင် မမြင်ရပါ</div>
+      </div>
+      <input id="newProductShowOnline" type="checkbox" checked>
+    </div>
+
+    <div class="input-group">
+      <label class="input-label">ပစ္စည်းဓာတ်ပုံ<span class="req-star">*</span></label>
+      <div class="input-row" style="margin-bottom:8px;">
+        <button type="button" class="btn-secondary" style="flex:1;" onclick="triggerProductPhoto('camera')">📷 ကင်မရာဖြင့်ရိုက်မည်</button>
+        <button type="button" class="btn-secondary" style="flex:1;" onclick="triggerProductPhoto('gallery')">🖼️ ဖုန်းထဲမှပုံရွေးမည်</button>
+      </div>
+      <input id="cameraPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleProductImageFile(event)">
+      <input id="galleryPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleProductImageFile(event)">
+      <input id="newProductImage" class="input" type="hidden">
+      <div id="productImagePreviewBox" class="hidden" style="margin-top:8px;text-align:center;">
+        <img id="productImagePreview" style="width:110px;height:110px;object-fit:cover;border-radius:12px;border:1px solid #e5e7eb;">
+      </div>
+    </div>
+    <div class="input-group">
+      <label class="input-label">ပစ္စည်းအသေးစိတ် ဖော်ပြချက်</label>
+      <textarea id="newProductDesc" class="input" style="height:70px;padding-top:10px;"></textarea>
+    </div>
+    <button id="saveProductBtn" class="btn-primary" onclick="saveProduct()">Save Product</button>
+  </div>
+</div>
+
+<!-- CREDIT CONFIRM MODAL -->
+<div id="creditConfirmModal" class="modal hidden">
+  <div class="modal-box" style="max-width:420px;text-align:center;">
+    <div style="font-size:42px;margin-bottom:10px;">⚠️</div>
+    <div class="modal-title" style="margin-bottom:10px;">အကြွေးကျန်ငွေ အတည်ပြုရန်</div>
+    <p id="creditConfirmMessage" style="font-size:14px;color:#374151;line-height:1.6;margin-bottom:18px;"></p>
+    <div class="input-row">
+      <button type="button" class="btn-primary btn-danger" style="flex:1;" onclick="closeModal('creditConfirmModal')">မဟုတ်ဘူး</button>
+      <button type="button" class="btn-primary btn-success" style="flex:1;" onclick="confirmCreditSale()">ဟုတ်တယ်</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAY CREDIT MODAL -->
+<div id="payCreditModal" class="modal hidden">
+  <div class="modal-box" style="max-width:420px;">
+    <div class="modal-header">
+      <div class="modal-title">💵 အကြွေးပြန်ဆပ်ငွေ သွင်းရန်</div>
+      <button type="button" class="close-btn" onclick="closeModal('payCreditModal')">×</button>
+    </div>
+    <input id="payCreditId" type="hidden">
+    <input id="payCreditMaxDue" type="hidden">
+    <div class="checkout-section">
+      <div style="font-size:13px;font-weight:900;margin-bottom:4px;" id="payCreditCustomerLabel">-</div>
+      <div style="font-size:12px;color:#6b7280;" id="payCreditOrderLabel">-</div>
+      <div class="total-row" style="margin-top:10px;font-weight:900;color:#dc2626;">
+        <span>လက်ရှိအကြွေးကျန်ငွေ:</span>
+        <span id="payCreditDueDisplay">0 MMK</span>
+      </div>
+    </div>
+    <div class="input-group">
+      <label class="input-label">ပြန်ဆပ်မည့်ငွေပမာဏ (MMK)<span class="req-star">*</span></label>
+      <div class="input-row">
+        <input id="payCreditAmountInput" class="input" type="number" min="1" oninput="handleCreditPayInput()" style="font-weight:900;font-size:15px;">
+        <button type="button" class="btn-secondary" onclick="fillFullCreditAmount()">အကုန်ဆပ်မည်</button>
+      </div>
+    </div>
+    <div class="total-card" style="margin-top:0;margin-bottom:14px;">
+      <div class="total-row" style="margin-bottom:0;font-weight:900;color:#111827;">
+        <span>ဆပ်ပြီးနောက် ကျန်ရှိမည့်အကြွေး:</span>
+        <span id="payCreditRemainingDisplay" style="color:#2563eb;">0 MMK</span>
+      </div>
+    </div>
+    <button id="submitPayCreditBtn" class="btn-primary btn-success" onclick="submitPayCredit()">အကြွေးဆပ်ငွေ သိမ်းမည်</button>
+  </div>
+</div>
+
+<!-- CHECKOUT MODAL -->
+<div id="checkoutModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">ငွေပေးချေမှု</div>
+      <button type="button" class="close-btn" onclick="closeModal('checkoutModal')">×</button>
+    </div>
+    <div class="checkout-section">
+      <div class="checkout-section-title">ပို့ဆောင်မည့်အချက်အလက်</div>
+      <div class="input-group">
+        <label class="input-label">အမည်<span class="req-star">*</span></label>
+        <input id="checkoutName" class="input">
+      </div>
+      <div class="input-group">
+        <label class="input-label">ဖုန်း<span class="req-star">*</span></label>
+        <input id="checkoutPhone" class="input" type="tel">
+      </div>
+      <div class="input-group">
+        <label class="input-label">လိပ်စာ<span class="req-star">*</span></label>
+        <textarea id="checkoutAddress" class="input" style="height:80px;padding-top:10px;" placeholder="အိမ်နံပါတ်၊ လမ်း၊ ရပ်ကွက်၊ မြို့နယ် အပြည့်အစုံထည့်ပါ"></textarea>
+      </div>
+    </div>
+    <div class="checkout-section">
+      <div class="checkout-section-title">ငွေပေးချေမည့်နည်းလမ်း</div>
+      <label class="payment-option"><input type="radio" name="payment" value="Cash on Delivery" checked> 💵 Cash on Delivery</label>
+      <label class="payment-option"><input type="radio" name="payment" value="KBZPay"> 💙 KBZPay</label>
+      <label class="payment-option"><input type="radio" name="payment" value="WavePay"> 💜 WavePay</label>
+    </div>
+    <div class="total-card">
+      <div class="total-row total-final">
+        <span>စုစုပေါင်း</span>
+        <span id="checkoutTotal">0 MMK</span>
+      </div>
+    </div>
+    <button id="placeOrderBtn" class="btn-primary" onclick="placeOrder()" style="margin-top:12px;">အော်ဒါတင်မည်</button>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div id="receiptModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">🧾 ငွေရှင်းဘောင်ချာ (Voucher)</div>
+      <button type="button" class="close-btn" onclick="closeModal('receiptModal')">×</button>
+    </div>
+    <div id="printArea" class="receipt-paper"></div>
+    <div class="input-row" style="margin-top:14px;">
+      <button type="button" class="btn-primary" style="flex:1;" onclick="window.print()">🖨️ Print ထုတ်မည်</button>
+      <button id="downloadPdfBtn" type="button" class="btn-primary btn-success" style="flex:1;" onclick="downloadReceiptPDF()">📄 PDF သိမ်းမည်</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT ORDER MODAL -->
+<div id="editOrderModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">✏️ အရောင်းမှတ်တမ်း ပြင်ဆင်ရန်</div>
+      <button type="button" class="close-btn" onclick="closeModal('editOrderModal')">×</button>
+    </div>
+    <input id="editOrderId" type="hidden">
+    <div class="input-group">
+      <label class="input-label">ဝယ်သူအမည်</label>
+      <input id="editOrderCustomer" class="input">
+    </div>
+    <div class="input-row">
+      <div class="input-group" style="flex:1;">
+        <label class="input-label">ဖုန်းနံပါတ်</label>
+        <input id="editOrderPhone" class="input">
+      </div>
+      <div class="input-group" style="flex:1;">
+        <label class="input-label">ငွေချေမှု</label>
+        <select id="editOrderPayment" class="input">
+          <option value="Cash">Cash</option>
+          <option value="Cash on Delivery">Cash on Delivery</option>
+          <option value="KBZPay">KBZPay</option>
+          <option value="WavePay">WavePay</option>
+        </select>
+      </div>
+    </div>
+    <div class="input-group">
+      <label class="input-label">လိပ်စာ / မှတ်ချက်</label>
+      <input id="editOrderAddress" class="input">
+    </div>
+    <div class="input-row">
+      <div class="input-group" style="flex:1;">
+        <label class="input-label">Status</label>
+        <select id="editOrderStatus" class="input" onchange="recalcEditOrderTotals()">
+          <option value="Pending">Pending</option>
+          <option value="Confirmed">Confirmed</option>
+          <option value="Preparing">Preparing</option>
+          <option value="Shipping">Shipping</option>
+          <option value="Completed">Completed</option>
+          <option value="Credit (အကြွေး)">Credit (အကြွေး)</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="input-group" style="flex:1;">
+        <label class="input-label">ပေးချေပြီးငွေ (Paid MMK)</label>
+        <input id="editOrderPaidAmount" class="input" type="number" min="0" oninput="recalcEditOrderTotals()">
+      </div>
+    </div>
+    <div class="checkout-section">
+      <div class="checkout-section-title">ဝယ်ယူထားသော ပစ္စည်းများ ပြင်ရန် / ထပ်ပေါင်းရန်</div>
+      <div class="input-row" style="margin-bottom:10px;">
+        <select id="editOrderAddProductSelect" class="input" style="flex:1;height:38px;font-size:12px;"></select>
+        <button type="button" class="add-button" style="height:38px;" onclick="addProductToEditingOrder()">+ ထည့်မည်</button>
+      </div>
+      <div id="editOrderItemsList"></div>
+      <div class="total-row total-final" style="margin-top:10px;">
+        <span>ပြင်ဆင်ပြီး စုစုပေါင်း</span>
+        <span id="editOrderTotalDisplay">0 MMK</span>
+      </div>
+      <div class="total-row" style="font-size:13px;margin-bottom:0;">
+        <span style="color:#dc2626;font-weight:800;">အကြွေးကျန်ငွေ (Auto Sync):</span>
+        <span id="editOrderCreditDisplay" style="color:#dc2626;font-weight:900;">0 MMK</span>
+      </div>
+    </div>
+    <button id="saveEditOrderBtn" class="btn-primary" onclick="saveEditedOrder()">ပြင်ဆင်မှု သိမ်းဆည်းမည်</button>
+  </div>
+</div>
+
+<!-- STAFF MODAL -->
+<div id="staffModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">+ ဝန်ထမ်း / Admin အကောင့်သစ်</div>
+      <button type="button" class="close-btn" onclick="closeModal('staffModal')">×</button>
+    </div>
+    <div class="input-group">
+      <label class="input-label">ဝန်ထမ်းအမည်<span class="req-star">*</span></label>
+      <input id="staffName" class="input">
+    </div>
+    <div class="input-group">
+      <label class="input-label">ဖုန်းနံပါတ်<span class="req-star">*</span></label>
+      <input id="staffPhone" class="input" type="tel">
+    </div>
+    <div class="input-group">
+      <label class="input-label">Email</label>
+      <input id="staffEmail" class="input" type="email">
+    </div>
+    <div class="input-group">
+      <label class="input-label">Password<span class="req-star">*</span></label>
+      <div class="password-wrap">
+        <input id="staffPassword" class="input" type="password">
+        <button type="button" class="eye-toggle-btn" title="Password ကြည့်ရန်" onclick="togglePasswordVisibility('staffPassword', this)">👁️</button>
+      </div>
+    </div>
+    <div class="input-group">
+      <label class="input-label">ရာထူး (Role)</label>
+      <select id="staffRole" class="input">
+        <option value="STAFF">STAFF (အရောင်းဝန်ထမ်း)</option>
+        <option value="ADMIN">ADMIN (ဆိုင်ရှင်/မန်နေဂျာ)</option>
+      </select>
+    </div>
+    <button id="createStaffBtn" class="btn-primary" onclick="createStaffAccount()">အကောင့်ဖွင့်ပေးမည်</button>
+  </div>
+</div>
+
+<!-- SCANNER MODAL -->
+<div id="scannerModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">📷 Barcode / QR ဖတ်ရန်</div>
+      <button type="button" class="close-btn" onclick="closeScannerModal()">×</button>
+    </div>
+    <div id="reader" style="width:100%;border-radius:14px;overflow:hidden;"></div>
+    <p style="text-align:center;font-size:12px;color:#6b7280;margin-top:10px;">ကင်မရာကို Barcode သို့မဟုတ် QR Code နှင့် ချိန်ပေးပါ</p>
+  </div>
+</div>
+
+<div id="salesReportExportContainer" style="display:none;padding:20px;background:#fff;color:#000;font-family:Arial,'Noto Sans Myanmar',sans-serif;"></div>
+<div id="toast" class="toast"></div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbylqcC6TIdrqb6slwCvFyIoTxoS7cRIKVi0aeBTsPvuQJa_gNWVo8g1ZwhOv1aN_wp7Tg/exec";
+const REGISTER_TUTORIAL_URL = "";
+
+const STORAGE_KEYS = {
+  USER: "pos_app_user_v4",
+  CACHE: "pos_app_cache_v4",
+  QUEUE: "pos_app_offline_queue_v4",
+  ADDR: "pos_app_cust_addr_v4"
+};
+
+const DEFAULT_SOCIAL_LINKS = [
+  { id: "soc_tiktok", platform: "TikTok", url: "" },
+  { id: "soc_viber", platform: "Viber", url: "" },
+  { id: "soc_telegram", platform: "Telegram", url: "" },
+  { id: "soc_facebook", platform: "Facebook", url: "" }
+];
+
+let products = [];
+let orders = [];
+let credits = [];
+let users = [];
+let primaryAdminId = "";
+let settings = {
+  shopName: "My Shop",
+  phone: "09xxxxxxxxx",
+  address: "Yangon, Myanmar",
+  registerTutorialUrl: "",
+  socialLinks: JSON.parse(JSON.stringify(DEFAULT_SOCIAL_LINKS))
+};
+let categoriesList = ["စားသောက်ကုန်", "လျှပ်စစ်ပစ္စည်း", "အခြား"];
+let currentUser = null;
+let cart = [];
+let posCart = [];
+let selectedCategory = "All";
+let selectedUserFilter = "ALL";
+let activeReceiptOrder = null;
+let editingOrderItems = [];
+let html5QrScanner = null;
+let scannerTarget = "pos";
+let isScannerHandlingResult = false;
+let pendingPosOrderPayload = null;
+let posSearchDebounceTimer = null;
+let isFlushingQueue = false;
+let deletingProductId = null;
+let deletingOrderId = null;
+let deletingUserId = null;
+let isLoggingInSession = false;
+
+function normalizePhoneClient(raw){
+  return String(raw || "")
+    .replace(/^'+/, "")
+    .replace(/[\s\-().]/g, "")
+    .replace(/^\+?959/, "09")
+    .trim();
+}
+
+function normalizeUserObject(u){
+  if(!u || typeof u !== "object") return null;
+  const roleStr = String(u.role || "CUSTOMER").trim().toUpperCase() || "CUSTOMER";
+  return {
+    id: String(u.id || ("U-" + Date.now())),
+    name: String(u.name || "Customer").trim(),
+    phone: normalizePhoneClient(u.phone),
+    email: String(u.email || "").trim().toLowerCase(),
+    role: roleStr,
+    status: String(u.status || "ACTIVE").trim().toUpperCase() || "ACTIVE",
+    isPrimaryAdmin: u.isPrimaryAdmin === true
+  };
+}
+
+function getEffectivePrimaryAdminId(){
+  if(primaryAdminId) return String(primaryAdminId);
+  const firstAdmin = users.find(u => String(u.role || "").toUpperCase() === "ADMIN");
+  return firstAdmin ? String(firstAdmin.id) : "";
+}
+
+function isPrimaryAdmin(){
+  if(!isAdmin() || !currentUser) return false;
+  if(currentUser.isPrimaryAdmin === true) return true;
+  const pid = getEffectivePrimaryAdminId();
+  return pid && String(currentUser.id) === String(pid);
+}
+
+/* ==================== PASSWORD EYE TOGGLE & TUTORIAL ==================== */
+function togglePasswordVisibility(inputId, btnEl){
+  const inp = document.getElementById(inputId);
+  if(!inp) return;
+  if(inp.type === "password"){
+    inp.type = "text";
+    if(btnEl) btnEl.textContent = "🙈";
+  } else {
+    inp.type = "password";
+    if(btnEl) btnEl.textContent = "👁️";
+  }
+}
+
+function openRegisterTutorial(){
+  const tutUrl = (settings.registerTutorialUrl || REGISTER_TUTORIAL_URL || "").trim();
+  if(!tutUrl){
+    return toast("Register လုပ်နည်း Video Link မထည့်သွင်းရသေးပါ");
+  }
+  if(window.AppInventor && typeof window.AppInventor.setWebViewString === "function"){
+    window.AppInventor.setWebViewString("OPEN_URL:" + tutUrl);
+  } else {
+    window.open(tutUrl, "_blank", "noopener,noreferrer");
+  }
+}
+
+/* ==================== LOADING OVERLAY ==================== */
+function showLoading(msg = "ဒေတာများ ရယူနေပါသည်..."){
+  const el = document.getElementById("globalLoadingOverlay");
+  const txt = document.getElementById("loadingOverlayText");
+  if(txt) txt.textContent = msg;
+  if(el) el.classList.remove("hidden");
+}
+function hideLoading(){
+  const el = document.getElementById("globalLoadingOverlay");
+  if(el) el.classList.add("hidden");
+}
+
+/* ==================== LOCAL CACHE & OFFLINE QUEUE ==================== */
+function saveLocalCache(){
+  try{
+    localStorage.setItem(STORAGE_KEYS.CACHE, JSON.stringify({
+      products, orders, credits, users, primaryAdminId, settings, categoriesList, savedAt: Date.now()
+    }));
+  } catch(e){}
+}
+
+function loadLocalCache(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEYS.CACHE);
+    if(!raw) return false;
+    const data = JSON.parse(raw);
+    if(Array.isArray(data.products)) products = data.products;
+    if(Array.isArray(data.orders)) orders = data.orders;
+    if(Array.isArray(data.credits)) credits = data.credits;
+    if(Array.isArray(data.users)) users = data.users;
+    if(data.primaryAdminId) primaryAdminId = String(data.primaryAdminId);
+    if(data.settings) settings = normalizeSettings(data.settings);
+    if(Array.isArray(data.categoriesList)) categoriesList = data.categoriesList;
+    return true;
+  } catch(e){
+    return false;
+  }
+}
+
+function getOfflineQueue(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEYS.QUEUE);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch(e){ return []; }
+}
+
+function setOfflineQueue(arr){
+  try{
+    localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(arr || []));
+  } catch(e){}
+  updateNetworkStatusUI();
+}
+
+function enqueueOfflineAction(actionObj){
+  const q = getOfflineQueue();
+  q.push({ queueId: "Q-" + Date.now() + "-" + Math.random().toString(36).slice(2,6), createdAt: Date.now(), payload: actionObj });
+  setOfflineQueue(q);
+}
+
+function updateNetworkStatusUI(){
+  const online = navigator.onLine;
+  const q = getOfflineQueue();
+  const cDot = document.getElementById("custNetDot");
+  const aDot = document.getElementById("adminNetDot");
+  if(cDot) cDot.classList.toggle("off", !online);
+  if(aDot) aDot.classList.toggle("off", !online);
+
+  const custBar = document.getElementById("custOfflineBar");
+  if(custBar){
+    custBar.classList.toggle("hidden", online);
+    custBar.classList.toggle("offline-mode", !online);
+  }
+
+  const adminBar = document.getElementById("adminOfflineBar");
+  const adminTxt = document.getElementById("adminOfflineText");
+  const syncBtn = document.getElementById("syncQueueBtn");
+  if(adminBar && adminTxt && syncBtn){
+    if(!online){
+      adminBar.classList.remove("hidden");
+      adminBar.classList.add("offline-mode");
+      adminTxt.textContent = `⚠️ Offline Mode: အင်တာနက်မရှိပါ (မပို့ရသေးသော စာရင်း ${q.length} ခု ဖုန်းထဲသိမ်းထားသည်)`;
+      syncBtn.classList.add("hidden");
+    } else if(q.length > 0){
+      adminBar.classList.remove("hidden");
+      adminBar.classList.remove("offline-mode");
+      adminTxt.textContent = `🔄 အင်တာနက်ပြန်ရပါပြီ - Server သို့ ပို့ရန်ကျန်စာရင်း (${q.length}) ခု ရှိပါသည်`;
+      syncBtn.classList.remove("hidden");
+    } else {
+      adminBar.classList.add("hidden");
+    }
+  }
+}
+
+window.addEventListener("online", () => {
+  updateNetworkStatusUI();
+  toast("အင်တာနက် ပြန်လည်ချိတ်ဆက်မိပါပြီ ✓");
+  flushOfflineQueue(false);
+});
+window.addEventListener("offline", () => {
+  updateNetworkStatusUI();
+  toast("⚠️ အင်တာနက် ပြတ်တောက်သွားပါသည် (Offline Mode အလုပ်လုပ်နေပါသည်)");
+});
+
+async function flushOfflineQueue(showToastMsg = false){
+  if(isFlushingQueue || !navigator.onLine) return;
+  const q = getOfflineQueue();
+  if(!q.length) return;
+  isFlushingQueue = true;
+  try{
+    const remaining = [];
+    let syncedCount = 0;
+    for(let i = 0; i < q.length; i++){
+      const item = q[i];
+      try{
+        await rawApiPost(item.payload);
+        syncedCount++;
+      } catch(err){
+        remaining.push(item);
+      }
+    }
+    setOfflineQueue(remaining);
+    if(syncedCount > 0){
+      await syncFromSheet(false, false);
+      if(showToastMsg || syncedCount > 0){
+        toast(`Offline စာရင်း (${syncedCount}) ခုကို Server သို့ Sync လုပ်ပြီးပါပြီ ✓`);
+      }
+    }
+  } finally {
+    isFlushingQueue = false;
+    updateNetworkStatusUI();
+  }
+}
+
+async function manualSyncAll(){
+  if(!navigator.onLine) return toast("အင်တာနက် မရှိသေးပါ");
+  await flushOfflineQueue(false);
+  await syncFromSheet(true, true);
+}
+
+/* ==================== DATE & HELPERS ==================== */
+function getYangonDateStr(dateObj = new Date()){
+  const d = (dateObj instanceof Date && !isNaN(dateObj.getTime())) ? dateObj : new Date();
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Yangon",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(d);
+  const y = parts.find(p => p.type === "year")?.value || "";
+  const m = parts.find(p => p.type === "month")?.value || "";
+  const day = parts.find(p => p.type === "day")?.value || "";
+  return `${y}-${m}-${day}`;
+}
+
+function getYangonDateTimeStr(dateObj = new Date()){
+  const d = (dateObj instanceof Date && !isNaN(dateObj.getTime())) ? dateObj : new Date();
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Yangon",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).formatToParts(d);
+  const get = (t) => parts.find(p => p.type === t)?.value || "00";
+  return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
+}
+
+function getOrderIsoDate(o){
+  const rawIso = String((o && o.isoDate) || "").trim();
+  const rawDate = String((o && o.date) || "").trim();
+  const match = rawIso.match(/(\d{4}-\d{2}-\d{2})/) || rawDate.match(/(\d{4}-\d{2}-\d{2})/);
+  if(match) return match[1];
+  const parsed = new Date((rawIso || rawDate).replace(/\(.*?\)/g, "").trim());
+  if(!isNaN(parsed.getTime())) return getYangonDateStr(parsed);
+  return "";
+}
+
+function normalizeSettings(raw){
+  const s = raw || {};
+  let links = Array.isArray(s.socialLinks) ? s.socialLinks : null;
+  if(!links && typeof s.socialLinksJson === "string" && s.socialLinksJson.trim()){
+    try{ links = JSON.parse(s.socialLinksJson); } catch(e){ links = null; }
+  }
+  if(!Array.isArray(links) || !links.length){
+    links = JSON.parse(JSON.stringify(DEFAULT_SOCIAL_LINKS));
+  }
+  return {
+    shopName: String(s.shopName || "My Shop"),
+    phone: String(s.phone || "09xxxxxxxxx"),
+    address: String(s.address || "Yangon, Myanmar"),
+    registerTutorialUrl: String(s.registerTutorialUrl || ""),
+    socialLinks: links.map((item, idx) => ({
+      id: item.id || ("soc_" + idx + "_" + Date.now()),
+      platform: String(item.platform || "Social"),
+      url: String(item.url || "")
+    }))
+  };
+}
+
+/* ==================== API LAYER ==================== */
+async function apiGet(action = "getAll"){
+  const sep = SCRIPT_URL.includes("?") ? "&" : "?";
+  const reqId = (currentUser && currentUser.id) ? `&requesterId=${encodeURIComponent(currentUser.id)}` : "";
+  const res = await fetch(`${SCRIPT_URL}${sep}action=${encodeURIComponent(action)}${reqId}&t=${Date.now()}`, {
+    method: "GET",
+    redirect: "follow"
+  });
+  const data = await res.json();
+  if(!data.ok) throw new Error(data.error || "Server error");
+  return data;
+}
+
+async function rawApiPost(payload){
+  const enrichedPayload = Object.assign({}, payload);
+  if(currentUser && currentUser.id && !enrichedPayload.requesterId){
+    enrichedPayload.requesterId = String(currentUser.id);
+  }
+  const res = await fetch(SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(enrichedPayload),
+    redirect: "follow"
+  });
+  const data = await res.json();
+  if(!data.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+async function apiPost(payload){
+  return await rawApiPost(payload);
+}
+
+/* ==================== SYNC & ROLE SESSION CHECK ==================== */
+async function syncFromSheet(showMsg = false, withOverlay = false){
+  if(withOverlay) showLoading("လိုင်းမကောင်းလို့ ခနလေးစောင့်အုံးနော်...");
+  try{
+    if(!navigator.onLine){
+      loadLocalCache();
+      refreshActiveUserUI();
+      if(showMsg) toast("Offline Mode: ဖုန်းထဲသိမ်းထားသော ဒေတာကို ပြသနေပါသည်");
+      return;
+    }
+
+    if(getOfflineQueue().length > 0 && !isFlushingQueue){
+      await flushOfflineQueue(false);
+    }
+
+    const data = await apiGet("getAll");
+    products = (Array.isArray(data.products) ? data.products : []).map(p => ({
+      ...p,
+      isNew: p.isNew === true || String(p.isNew).toLowerCase() === "true",
+      showOnline: p.showOnline === undefined || p.showOnline === "" ? true : (p.showOnline === true || String(p.showOnline).toLowerCase() === "true")
+    }));
+    orders = Array.isArray(data.orders) ? data.orders : [];
+    credits = Array.isArray(data.credits) ? data.credits : [];
+    if(data.primaryAdminId) primaryAdminId = String(data.primaryAdminId);
+    if(Array.isArray(data.users) && data.users.length > 0){
+      users = data.users;
+    }
+
+    products.forEach(p => {
+      if(p.category && !categoriesList.includes(p.category)){
+        categoriesList.push(p.category);
+      }
+    });
+
+    cart.forEach(cItem => {
+      const latest = products.find(p => String(p.id) === String(cItem.productId));
+      if(latest) cItem.stock = Number(latest.stock || 0);
+    });
+
+    if(data.settings){
+      settings = normalizeSettings(data.settings);
+      applyShopSettingsUI();
+    }
+
+    saveLocalCache();
+
+    if(currentUser && currentUser.id && users.length > 0 && !isLoggingInSession){
+      const freshUser = users.find(u => String(u.id).trim() === String(currentUser.id).trim());
+      if(freshUser){
+        if(String(freshUser.status || "ACTIVE").toUpperCase() === "BLOCKED"){
+          toast("စည်းကမ်းချိုးဖောက်မှုကြောင့် အကောင့်ယာယီအပိတ်ခံထားရပါသည် Admin ထံဆက်သွယ်ပါ");
+          logout();
+          return;
+        }
+        const oldRole = String(currentUser.role || "CUSTOMER").toUpperCase();
+        const newRole = String(freshUser.role || "CUSTOMER").toUpperCase();
+        currentUser.name = freshUser.name || currentUser.name;
+        currentUser.phone = normalizePhoneClient(freshUser.phone) || currentUser.phone;
+        currentUser.email = freshUser.email || currentUser.email;
+        currentUser.role = newRole;
+        currentUser.isPrimaryAdmin = (String(freshUser.id) === String(getEffectivePrimaryAdminId()));
+        try{ localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(currentUser)); } catch(e){}
+
+        if(oldRole !== newRole){
+          toast(`သင့်အကောင့် Role ကို ${newRole} သို့ ပြောင်းလဲလိုက်ပါသည်`);
+          if(newRole === "ADMIN" || newRole === "STAFF"){
+            openBackOffice(newRole);
+          } else {
+            openCustomer(currentUser.name || "Customer");
+          }
+          return;
+        }
+      }
+    }
+
+    refreshActiveUserUI();
+    if(showMsg) toast("Data ပြန်လည်ရယူပြီးပါပြီ ✓");
+  } catch(err){
+    loadLocalCache();
+    refreshActiveUserUI();
+    if(showMsg) toast("Server ချိတ်ဆက်မရပါ (Offline Data ပြသထားသည်)");
+  } finally {
+    if(withOverlay) hideLoading();
+    updateNetworkStatusUI();
+  }
+}
+
+function refreshActiveUserUI(){
+  if(!currentUser || !currentUser.role) return;
+  const role = String(currentUser.role || "CUSTOMER").toUpperCase();
+  if(role === "ADMIN" || role === "STAFF"){
+    renderAdminStats();
+    renderPosProducts();
+    renderOnlineOrders();
+    renderAdminOrders();
+    renderAdminCredits();
+    renderAdminProducts();
+    populateStockProductDropdown();
+    if(role === "ADMIN") renderAdminUsers();
+  } else {
+    renderNewProductsHighlight();
+    renderCustomerCategories();
+    renderProducts();
+    renderCart();
+    renderOrders();
+    renderCustomerSocials();
+  }
+}
+
+/* ==================== SETTINGS & DYNAMIC SOCIAL LINKS ==================== */
+function applyShopSettingsUI(){
+  document.querySelectorAll(".shop-name-display").forEach(el => {
+    el.textContent = settings.shopName || "My Shop";
+  });
+  const contactInfo = document.getElementById("contactShopInfo");
+  if(contactInfo){
+    contactInfo.textContent = `📞 ${settings.phone || "-"} • 📍 ${settings.address || "-"}`;
+  }
+  const sName = document.getElementById("settingShopName");
+  const sPhone = document.getElementById("settingPhone");
+  const sAddr = document.getElementById("settingAddress");
+  const sTut = document.getElementById("settingTutorialUrl");
+  if(sName) sName.value = settings.shopName || "";
+  if(sPhone) sPhone.value = settings.phone || "";
+  if(sAddr) sAddr.value = settings.address || "";
+  if(sTut) sTut.value = settings.registerTutorialUrl || "";
+  renderSettingsSocialInputs();
+  renderCustomerSocials();
+}
+
+function getSocialSvgIcon(platform){
+  const p = String(platform || "").toLowerCase();
+  if(p.includes("tiktok")){
+    return `<div class="social-icon-wrap" style="background:#111827;color:#fff;"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg></div>`;
+  }
+  if(p.includes("viber")){
+    return `<div class="social-icon-wrap" style="background:#7360f2;color:#fff;"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M11.4 2C6.4 2 3 5.1 3 9.7c0 2.5 1.1 4.6 3 6v3.6l3.3-1.8c.7.1 1.4.2 2.1.2 5 0 8.4-3.1 8.4-7.7S16.4 2 11.4 2zm3.7 10.9c-.2.6-1.1 1.1-1.6 1.2-.4.1-.9.1-1.5-.1-.4-.1-.9-.3-1.5-.6-2.6-1.1-4.3-3.8-4.4-4-.1-.2-1-1.4-1-2.6 0-1.2.6-1.8.9-2.1.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.4.2.5.7 1.8.8 1.9.1.1.1.3 0 .5-.1.2-.2.3-.3.5-.1.2-.3.3-.4.5-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1.9 2 1.2 2.3 1.4.3.1.5.1.7-.1.2-.2.8-.9 1-1.2.2-.3.4-.2.7-.1.3.1 1.7.8 2 .9.3.1.5.2.6.4.1.2.1.8-.1 1.4z"/></svg></div>`;
+  }
+  if(p.includes("telegram")){
+    return `<div class="social-icon-wrap" style="background:#0088cc;color:#fff;"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></div>`;
+  }
+  if(p.includes("facebook") || p.includes("fb")){
+    return `<div class="social-icon-wrap" style="background:#1877f2;color:#fff;"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg></div>`;
+  }
+  if(p.includes("youtube") || p.includes("yt")){
+    return `<div class="social-icon-wrap" style="background:#ff0000;color:#fff;"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg></div>`;
+  }
+  if(p.includes("instagram") || p.includes("ig")){
+    return `<div class="social-icon-wrap" style="background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff;"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1M12 0C8.7 0 8.3 0 7 .1 5.7.1 4.8.3 4.1.6c-.8.3-1.5.7-2.1 1.4C1.3 2.6.9 3.3.6 4.1.3 4.8.1 5.7.1 7 0 8.3 0 8.7 0 12s0 3.7.1 5c.1 1.3.2 2.2.5 2.9.3.8.7 1.5 1.4 2.1.7.7 1.3 1.1 2.1 1.4.7.3 1.6.5 2.9.5 1.3.1 1.7.1 5 .1s3.7 0 5-.1c1.3-.1 2.2-.2 2.9-.5.8-.3 1.5-.7 2.1-1.4.7-.7 1.1-1.3 1.4-2.1.3-.7.5-1.6.5-2.9.1-1.3.1-1.7.1-5s0-3.7-.1-5c-.1-1.3-.2-2.2-.5-2.9-.3-.8-.7-1.5-1.4-2.1C21.4 1.3 20.7.9 19.9.6c-.7-.3-1.6-.5-2.9-.5C15.7 0 15.3 0 12 0zm0 5.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8z"/></svg></div>`;
+  }
+  if(p.includes("messenger")){
+    return `<div class="social-icon-wrap" style="background:#00b2ff;color:#fff;"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.03 2 11c0 2.87 1.5 5.42 3.84 7.06V22l3.52-1.93c.84.23 1.73.36 2.64.36 5.52 0 10-4.03 10-9S17.52 2 12 2zm1.01 12.06l-2.55-2.72-4.97 2.72 5.47-5.81 2.61 2.72 4.91-2.72-5.47 5.81z"/></svg></div>`;
+  }
+  return `<div class="social-icon-wrap" style="background:#2563eb;color:#fff;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>`;
+}
+
+function formatSocialHref(platform, rawUrl){
+  const u = String(rawUrl || "").trim();
+  if(!u) return "#";
+  if(/^(https?:\/\/|viber:\/\/|tg:\/\/|tel:|mailto:)/i.test(u)) return u;
+  const p = String(platform || "").toLowerCase();
+  if(p.includes("viber")){
+    const digits = u.replace(/[^0-9+]/g, "");
+    return `viber://chat?number=${encodeURIComponent(digits)}`;
+  }
+  if(p.includes("telegram")){
+    const handle = u.replace(/^@/, "");
+    return `https://t.me/${handle}`;
+  }
+  if(p.includes("tiktok")){
+    const handle = u.startsWith("@") ? u : "@" + u;
+    return `https://www.tiktok.com/${handle}`;
+  }
+  return "https://" + u;
+}
+
+function renderSettingsSocialInputs(){
+  const box = document.getElementById("settingsSocialList");
+  if(!box) return;
+  const list = settings.socialLinks || [];
+  box.innerHTML = list.map((item, idx) => `
+    <div class="social-setting-row">
+      <div class="input-row" style="margin-bottom:6px;">
+        <input class="input" style="flex:1;height:38px;font-size:12px;font-weight:800;" placeholder="Platform (ဥပမာ TikTok)" value="${escapeAttr(item.platform)}" onchange="updateSocialField(${idx}, 'platform', this.value)">
+        <button type="button" class="delete-button" style="height:38px;" onclick="removeSocialLinkRow(${idx})">🗑 ဖျက်</button>
+      </div>
+      <input class="input" style="height:38px;font-size:12px;" placeholder="Link URL သို့မဟုတ် Username / ဖုန်းနံပါတ်" value="${escapeAttr(item.url)}" onchange="updateSocialField(${idx}, 'url', this.value)">
+    </div>
+  `).join("");
+}
+
+function addSocialLinkRow(){
+  if(!Array.isArray(settings.socialLinks)) settings.socialLinks = [];
+  settings.socialLinks.push({ id: "soc_" + Date.now(), platform: "", url: "" });
+  renderSettingsSocialInputs();
+}
+
+function updateSocialField(idx, field, val){
+  if(settings.socialLinks && settings.socialLinks[idx]){
+    settings.socialLinks[idx][field] = val.trim();
+  }
+}
+
+function removeSocialLinkRow(idx){
+  if(!settings.socialLinks) return;
+  settings.socialLinks.splice(idx, 1);
+  renderSettingsSocialInputs();
+}
+
+function renderCustomerSocials(){
+  const grid = document.getElementById("customerSocialGrid");
+  if(!grid) return;
+  const activeLinks = (settings.socialLinks || []).filter(s => String(s.platform || "").trim() && String(s.url || "").trim());
+  if(!activeLinks.length){
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;"><div class="empty-icon">💬</div><div class="empty-title">ဆက်သွယ်ရန် Social Link များ မထည့်သွင်းရသေးပါ</div></div>`;
+    return;
+  }
+  grid.innerHTML = activeLinks.map(s => {
+    const href = formatSocialHref(s.platform, s.url);
+    return `
+      <a class="social-card" href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer" onclick="openExternalSocial(event, '${escapeAttr(href)}')">
+        ${getSocialSvgIcon(s.platform)}
+        <div class="social-name">${escapeHtml(s.platform)}</div>
+        <div class="social-handle">${escapeHtml(s.url)}</div>
+      </a>
+    `;
+  }).join("");
+}
+
+function openExternalSocial(e, href){
+  if(window.AppInventor && typeof window.AppInventor.setWebViewString === "function"){
+    e.preventDefault();
+    window.AppInventor.setWebViewString("OPEN_URL:" + href);
+  }
+}
+
+async function saveShopSettings(){
+  if(!isAdmin()) return;
+  const shopName = document.getElementById("settingShopName").value.trim() || "My Shop";
+  const phone = document.getElementById("settingPhone").value.trim();
+  const address = document.getElementById("settingAddress").value.trim();
+  const registerTutorialUrl = (document.getElementById("settingTutorialUrl")?.value || "").trim();
+  const cleanedSocials = (settings.socialLinks || [])
+    .filter(s => String(s.platform || "").trim() !== "")
+    .map(s => ({ id: s.id || ("soc_" + Date.now()), platform: s.platform.trim(), url: String(s.url || "").trim() }));
+
+  const nextSettings = { shopName, phone, address, registerTutorialUrl, socialLinks: cleanedSocials };
+  const btn = document.getElementById("saveSettingsBtn");
+  btn.disabled = true;
+  btn.textContent = "Saving...";
+  try{
+    settings = nextSettings;
+    applyShopSettingsUI();
+    saveLocalCache();
+    if(navigator.onLine){
+      await apiPost({ action: "saveSettings", settings: nextSettings });
+    } else {
+      enqueueOfflineAction({ action: "saveSettings", settings: nextSettings });
+    }
+    toast("Settings saved ✓");
+  } catch(err){
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Save All Settings";
+  }
+}
+
+/* ==================== AUTH & 5-DIGIT GMAIL OTP ==================== */
+function showLogin(){
+  document.getElementById("loginBox").classList.remove("hidden");
+  document.getElementById("signupBox").classList.add("hidden");
+}
+
+function showSignup(){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("signupBox").classList.remove("hidden");
+}
+
+async function handleLogin(){
+  const identity = document.getElementById("loginIdentity").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  if(!identity) return toast("ဖုန်းနံပါတ် သို့မဟုတ် Email ထည့်ပါ");
+  if(!password) return toast("Password ထည့်ပါ");
+  const btn = document.getElementById("loginBtn");
+  btn.disabled = true;
+  btn.textContent = "Logging in...";
+  isLoggingInSession = true;
+  try{
+    const res = await apiPost({ action: "login", identity, password });
+    const rawUser = res.user || (res.data && res.data.user) || null;
+    const normalized = normalizeUserObject(rawUser);
+    if(!normalized){
+      throw new Error("Login အချက်အလက် မပြည့်စုံပါ၊ ထပ်မံကြိုးစားပါ");
+    }
+    currentUser = normalized;
+    try{ localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(currentUser)); } catch(e){}
+
+    loadLocalCache();
+    const role = String(currentUser.role || "CUSTOMER").toUpperCase();
+    if(role === "ADMIN" || role === "STAFF"){
+      openBackOffice(role);
+    } else {
+      openCustomer(currentUser.name || "Customer");
+    }
+
+    syncFromSheet(false, false).finally(() => {
+      isLoggingInSession = false;
+    });
+  } catch(err){
+    isLoggingInSession = false;
+    toast(err.message || "Login မအောင်မြင်ပါ");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Login";
+  }
+}
+
+async function sendSignupOtp(){
+  const name = document.getElementById("signupName").value.trim() || "Customer";
+  const email = document.getElementById("signupEmail").value.trim();
+  const phone = document.getElementById("signupPhone").value.trim();
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    return toast("Gmail လိပ်စာ မှန်ကန်စွာ ထည့်ပါ");
+  }
+  const btn = document.getElementById("sendOtpBtn");
+  btn.disabled = true;
+  btn.textContent = "ပို့နေသည်...";
+  try{
+    await apiPost({ action: "sendSignupOtp", name, email, phone });
+    document.getElementById("otpInputGroup").classList.remove("hidden");
+    document.getElementById("signupOtp").focus();
+    toast("OTP ၅ လုံးကို သင့် Gmail ဆီ ပို့ပြီးပါပြီ ✓");
+  } catch(err){
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "OTP ပို့မည်";
+  }
+}
+
+async function handleSignup(){
+  const name = document.getElementById("signupName").value.trim();
+  const phone = normalizePhoneClient(document.getElementById("signupPhone").value);
+  const email = document.getElementById("signupEmail").value.trim().toLowerCase();
+  const otp = document.getElementById("signupOtp").value.trim();
+  const password = document.getElementById("signupPassword").value;
+  if(!name) return toast("အမည်ထည့်ပါ");
+  if(!phone || phone.length < 6) return toast("ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ");
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast("Gmail အမှန်ထည့်ပါ");
+  if(!/^\d{5}$/.test(otp)) return toast("Gmail ထဲပို့ထားသော ၅ လုံး OTP Code ထည့်ပါ");
+  if(password.length < 6) return toast("Password အနည်းဆုံး 6 လုံးရှိရပါမယ်");
+  const btn = document.getElementById("signupBtn");
+  btn.disabled = true;
+  btn.textContent = "Signing up...";
+  try{
+    const res = await apiPost({ action: "signup", name, phone, email, password, otp, role: "CUSTOMER" });
+    if(res.user){
+      const created = normalizeUserObject(res.user);
+      if(created){
+        users.push(created);
+        saveLocalCache();
+      }
+    }
+    toast("Account ဖန်တီးပြီးပါပြီ ✓ အခု Login ဝင်နိုင်ပါပြီ");
+    document.getElementById("loginIdentity").value = phone || email;
+    document.getElementById("loginPassword").value = "";
+    document.getElementById("signupOtp").value = "";
+    document.getElementById("otpInputGroup").classList.add("hidden");
+    showLogin();
+  } catch(err){
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Sign Up";
+  }
+}
+
+function logout(){
+  closeScannerModal();
+  if(currentUser && currentUser.id && navigator.onLine){
+    apiPost({ action: "logout", userId: currentUser.id }).catch(() => {});
+  }
+  currentUser = null;
+  try{ localStorage.removeItem(STORAGE_KEYS.USER); } catch(e){}
+  cart = [];
+  posCart = [];
+  updateCartBadge();
+  document.getElementById("customerPage").classList.add("hidden");
+  document.getElementById("adminPage").classList.add("hidden");
+  document.getElementById("authPage").classList.remove("hidden");
+  document.getElementById("loginIdentity").value = "";
+  document.getElementById("loginPassword").value = "";
+  showLogin();
+}
+
+/* ==================== CUSTOMER STOREFRONT ==================== */
+function getOnlineVisibleProducts(){
+  return products.filter(p => p.showOnline !== false);
+}
+
+function openCustomer(name){
+  document.getElementById("authPage").classList.add("hidden");
+  document.getElementById("adminPage").classList.add("hidden");
+  document.getElementById("customerPage").classList.remove("hidden");
+  document.getElementById("customerName").textContent = name || (currentUser && currentUser.name) || "Customer";
+  applyShopSettingsUI();
+  renderNewProductsHighlight();
+  renderCustomerCategories();
+  renderProducts();
+  renderCart();
+  renderOrders();
+  updateNetworkStatusUI();
+}
+
+function renderNewProductsHighlight(){
+  const sec = document.getElementById("newProductsSection");
+  const scroll = document.getElementById("newProductsScroll");
+  if(!sec || !scroll) return;
+  const newItems = getOnlineVisibleProducts().filter(p => p.isNew === true);
+  if(!newItems.length){
+    sec.classList.add("hidden");
+    return;
+  }
+  sec.classList.remove("hidden");
+  scroll.innerHTML = newItems.map(p => {
+    const stockNum = Number(p.stock || 0);
+    const imgSrc = p.image || "https://via.placeholder.com/400?text=No+Image";
+    const pid = escapeAttr(p.id);
+    return `
+      <div class="new-highlight-card">
+        <span class="new-badge-ribbon">NEW</span>
+        <div class="product-clickable" onclick="openProductDetail('${pid}')">
+          <img class="product-image" src="${escapeAttr(imgSrc)}" onerror="this.src='https://via.placeholder.com/400?text=No+Image'">
+        </div>
+        <div class="product-body" style="padding:9px;">
+          <div class="product-clickable" onclick="openProductDetail('${pid}')">
+            <div class="product-name" style="font-size:12px;min-height:32px;">${escapeHtml(p.name)}</div>
+            <div class="product-price" style="font-size:13px;">${formatMoney(p.price)}</div>
+          </div>
+          <button type="button" class="add-cart" style="height:32px;margin-top:6px;" ${stockNum <= 0 ? "disabled" : ""} onclick="addToCart('${pid}')">
+            ${stockNum <= 0 ? "ကုန်ပါပြီ" : "🛒 ထည့်မည်"}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderCustomerCategories(){
+  const list = document.getElementById("categoryList");
+  const onlineProds = getOnlineVisibleProducts();
+  const usedCats = categoriesList.filter(c => onlineProds.some(p => p.category === c));
+  const allCats = ["All", ...usedCats];
+  list.innerHTML = allCats.map(cat => `
+    <button type="button" class="category ${selectedCategory === cat ? 'active' : ''}" data-cat="${escapeAttr(cat)}" onclick="selectCategory(this)">
+      ${cat === "All" ? "အားလုံး" : escapeHtml(cat)}
+    </button>
+  `).join("");
+}
+
+function customerNav(page, element){
+  document.querySelectorAll("#customerPage .nav-item").forEach(i => i.classList.remove("active"));
+  if(element) element.classList.add("active");
+  ["customerHome", "customerCart", "customerOrders", "customerContact"].forEach(id => {
+    document.getElementById(id).classList.add("hidden");
+  });
+  if(page === "home"){ document.getElementById("customerHome").classList.remove("hidden"); renderNewProductsHighlight(); renderProducts(); }
+  if(page === "cart"){ document.getElementById("customerCart").classList.remove("hidden"); renderCart(); }
+  if(page === "orders"){ document.getElementById("customerOrders").classList.remove("hidden"); renderOrders(); }
+  if(page === "contact"){ document.getElementById("customerContact").classList.remove("hidden"); renderCustomerSocials(); }
+}
+
+function selectCategory(element){
+  selectedCategory = element.getAttribute("data-cat") || "All";
+  document.querySelectorAll(".category").forEach(i => i.classList.remove("active"));
+  element.classList.add("active");
+  renderProducts();
+}
+
+function renderProducts(){
+  const search = document.getElementById("productSearch").value.toLowerCase().trim();
+  const filtered = getOnlineVisibleProducts().filter(p => {
+    const searchMatch = String(p.name || "").toLowerCase().includes(search) || String(p.barcode || "").toLowerCase().includes(search);
+    const categoryMatch = selectedCategory === "All" || p.category === selectedCategory;
+    return searchMatch && categoryMatch;
+  });
+  const grid = document.getElementById("productsGrid");
+  if(!filtered.length){
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🔍</div><div class="empty-title">ပစ္စည်းမတွေ့ပါ</div></div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map(p => {
+    const stockNum = Number(p.stock || 0);
+    const alertLimit = Number(p.lowStockAlert || 5);
+    const low = stockNum <= alertLimit;
+    const imgSrc = p.image || "https://via.placeholder.com/500?text=No+Image";
+    const pid = escapeAttr(p.id);
+    return `
+      <div class="product-card">
+        <div class="product-clickable" onclick="openProductDetail('${pid}')">
+          ${p.isNew ? `<span class="new-badge-ribbon">NEW</span>` : ""}
+          <img class="product-image" src="${escapeAttr(imgSrc)}" onerror="this.src='https://via.placeholder.com/500?text=No+Image'">
+        </div>
+        <div class="product-body">
+          <div class="product-clickable" onclick="openProductDetail('${pid}')">
+            <div class="product-name">${escapeHtml(p.name)}</div>
+            <div class="product-category">${escapeHtml(p.category)}</div>
+            <div class="product-price">${formatMoney(p.price)}</div>
+            <div class="product-stock ${low ? "low" : ""}">
+              ${stockNum <= 0 ? "ပစ္စည်းကုန်ပါပြီ" : "လက်ကျန် " + stockNum + " ခု"}
+            </div>
+          </div>
+          <button type="button" class="add-cart" ${stockNum <= 0 ? "disabled" : ""} onclick="addToCart('${pid}')">
+            🛒 ဈေးခြင်းထဲထည့်
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function openProductDetail(productId){
+  const p = products.find(item => String(item.id) === String(productId));
+  if(!p) return;
+  const stockNum = Number(p.stock || 0);
+  const imgSrc = p.image || "https://via.placeholder.com/500?text=No+Image";
+  const pid = escapeAttr(p.id);
+  document.getElementById("productDetailContent").innerHTML = `
+    <img src="${escapeAttr(imgSrc)}" style="width:100%;max-height:260px;object-fit:cover;border-radius:16px;margin-bottom:14px;" onerror="this.src='https://via.placeholder.com/500?text=No+Image'">
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;">
+      <div>
+        <h3 style="font-size:18px;font-weight:900;">${escapeHtml(p.name)}</h3>
+        <span class="role-badge">${escapeHtml(p.category)}</span>
+        ${p.isNew ? `<span class="badge-type badge-new">✨ NEW</span>` : ""}
+        ${p.barcode ? `<span class="badge-type">Code: ${escapeHtml(p.barcode)}</span>` : ""}
+      </div>
+      <div style="font-size:18px;font-weight:900;color:#2563eb;">${formatMoney(p.price)}</div>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:${stockNum <= Number(p.lowStockAlert||5) ? '#dc2626' : '#16a34a'};font-weight:800;">
+      ${stockNum <= 0 ? "❌ ပစ္စည်းကုန်နေပါသည်" : "✅ လက်ကျန်: " + stockNum + " ခု ရှိပါသည်"}
+    </div>
+    <div style="margin-top:12px;padding:12px;background:#f8fafc;border-radius:12px;font-size:13px;color:#374151;line-height:1.5;">
+      ${p.description ? escapeHtml(p.description) : "ဤပစ္စည်းအတွက် အသေးစိတ်ဖော်ပြချက် မထည့်သွင်းရသေးပါ။"}
+    </div>
+    <button type="button" class="btn-primary" style="margin-top:15px;" ${stockNum <= 0 ? "disabled" : ""} onclick="addToCart('${pid}'); closeModal('productDetailModal');">
+      🛒 ဈေးခြင်းထဲထည့်မည်
+    </button>
+  `;
+  document.getElementById("productDetailModal").classList.remove("hidden");
+}
+
+function addToCart(productId){
+  const product = products.find(p => String(p.id) === String(productId));
+  if(!product) return;
+  const currentStock = Number(product.stock || 0);
+  const existing = cart.find(i => String(i.productId) === String(productId));
+  if(existing){
+    existing.stock = currentStock;
+    if(existing.quantity >= currentStock) return toast("လက်ကျန်ပစ္စည်း မလုံလောက်ပါ");
+    existing.quantity++;
+  } else {
+    if(currentStock <= 0) return toast("ပစ္စည်းကုန်ပါပြီ");
+    cart.push({ productId: product.id, name: product.name, buyPrice: Number(product.buyPrice || 0), price: Number(product.price || 0), image: product.image || "", quantity: 1, stock: currentStock });
+  }
+  renderCart();
+  updateCartBadge();
+  toast("ဈေးခြင်းထဲ ထည့်ပြီးပါပြီ");
+}
+
+function renderCart(){
+  const list = document.getElementById("cartList");
+  if(!cart.length){
+    list.innerHTML = `<div class="empty"><div class="empty-icon">🛒</div><div class="empty-title">ဈေးခြင်းတောင်းထဲမှာ ပစ္စည်းမရှိသေးပါ</div></div>`;
+    document.getElementById("cartTotal").innerHTML = "";
+    updateCartBadge();
+    return;
+  }
+  list.innerHTML = cart.map(item => {
+    const pid = escapeAttr(item.productId);
+    return `
+      <div class="cart-item">
+        <img class="cart-image" src="${escapeAttr(item.image || 'https://via.placeholder.com/200')}" onerror="this.src='https://via.placeholder.com/200'">
+        <div class="cart-info">
+          <div class="cart-name">${escapeHtml(item.name)}</div>
+          <div class="cart-price">${formatMoney(item.price)}</div>
+          <div class="qty-control">
+            <button type="button" class="qty-btn" onclick="changeQty('${pid}', -1)">−</button>
+            <div class="qty-number">${item.quantity}</div>
+            <button type="button" class="qty-btn" onclick="changeQty('${pid}', 1)">+</button>
+          </div>
+          <button type="button" class="remove" onclick="removeCart('${pid}')">ဖယ်ရှားမည်</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+  const total = getCartTotal();
+  document.getElementById("cartTotal").innerHTML = `
+    <div class="total-row"><span>ပစ္စည်းအရေအတွက်</span><span>${getCartCount()}</span></div>
+    <div class="total-row total-final"><span>စုစုပေါင်း</span><span>${formatMoney(total)}</span></div>
+    <button type="button" class="btn-primary" style="margin-top:13px;" onclick="openCheckout()">ငွေပေးချေရန်</button>
+  `;
+  updateCartBadge();
+}
+
+function changeQty(productId, change){
+  const item = cart.find(i => String(i.productId) === String(productId));
+  if(!item) return;
+  const latest = products.find(p => String(p.id) === String(productId));
+  const maxStock = latest ? Number(latest.stock || 0) : item.stock;
+  const newQty = item.quantity + change;
+  if(newQty <= 0) return removeCart(productId);
+  if(newQty > maxStock) return toast("လက်ကျန်ပစ္စည်း မလုံလောက်ပါ");
+  item.quantity = newQty;
+  renderCart();
+}
+
+function removeCart(productId){
+  cart = cart.filter(i => String(i.productId) !== String(productId));
+  renderCart();
+  updateCartBadge();
+}
+
+function getCartCount(){ return cart.reduce((t, i) => t + i.quantity, 0); }
+function getCartTotal(){ return cart.reduce((t, i) => t + (Number(i.price || 0) * i.quantity), 0); }
+
+function updateCartBadge(){
+  const badge = document.getElementById("cartBadge");
+  const count = getCartCount();
+  badge.textContent = count;
+  badge.classList.toggle("hidden", count === 0);
+}
+
+function openCheckout(){
+  if(!cart.length) return toast("ဈေးခြင်းတောင်းထဲမှာ ပစ္စည်းမရှိပါ");
+  document.getElementById("checkoutName").value = (currentUser && currentUser.name) || "";
+  document.getElementById("checkoutPhone").value = (currentUser && currentUser.phone) || "";
+  try{
+    const savedAddr = localStorage.getItem(STORAGE_KEYS.ADDR);
+    if(savedAddr && !document.getElementById("checkoutAddress").value.trim()){
+      document.getElementById("checkoutAddress").value = savedAddr;
+    }
+  } catch(e){}
+  document.getElementById("checkoutTotal").textContent = formatMoney(getCartTotal());
+  document.getElementById("checkoutModal").classList.remove("hidden");
+}
+
+async function placeOrder(){
+  if(!navigator.onLine) return toast("Online အော်ဒါတင်ရန် အင်တာနက်ချိတ်ဆက်ထားရန် လိုအပ်ပါသည်");
+  const customerName = document.getElementById("checkoutName").value.trim();
+  const phone = normalizePhoneClient(document.getElementById("checkoutPhone").value);
+  const address = document.getElementById("checkoutAddress").value.trim();
+  const paymentEl = document.querySelector('input[name="payment"]:checked');
+  const payment = paymentEl ? paymentEl.value : "Cash on Delivery";
+  if(!customerName || !phone || !address) return toast("အမည်၊ ဖုန်း နှင့် လိပ်စာ ပြည့်စုံစွာ ထည့်ပါ");
+  try{ localStorage.setItem(STORAGE_KEYS.ADDR, address); } catch(e){}
+
+  const btn = document.getElementById("placeOrderBtn");
+  btn.disabled = true;
+  btn.textContent = "တင်နေပါသည်...";
+  try{
+    const total = getCartTotal();
+    const res = await apiPost({
+      action: "placeOrder",
+      order: {
+        id: "ORD-" + Date.now(),
+        customerName, phone, address, payment, total,
+        paidAmount: total, creditAmount: 0, orderType: "Online",
+        items: cart.map(c => ({ productId: c.productId, name: c.name, buyPrice: c.buyPrice, price: c.price, quantity: c.quantity }))
+      }
+    });
+    orders.unshift(res.order);
+    cart.forEach(item => {
+      const prod = products.find(p => String(p.id) === String(item.productId));
+      if(prod) prod.stock = Math.max(0, Number(prod.stock || 0) - Number(item.quantity || 0));
+    });
+    saveLocalCache();
+    cart = [];
+    renderCart();
+    renderNewProductsHighlight();
+    renderProducts();
+    updateCartBadge();
+    closeModal("checkoutModal");
+    toast("အော်ဒါတင်ပြီးပါပြီ ✓ ဆိုင်ဘက်မှ မကြာမီ ဆက်သွယ်ပါမည်");
+    const nav = document.querySelectorAll("#customerPage .nav-item")[2];
+    customerNav("orders", nav);
+  } catch(err){
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "အော်ဒါတင်မည်";
+  }
+}
+
+function renderOrders(){
+  const box = document.getElementById("ordersList");
+  const userPhone = normalizePhoneClient(currentUser && currentUser.phone);
+  const myOrders = userPhone
+    ? orders.filter(o => normalizePhoneClient(o.phone) === userPhone)
+    : [];
+  if(!myOrders.length){
+    box.innerHTML = `<div class="empty"><div class="empty-icon">📦</div><div class="empty-title">မှာယူထားသော အော်ဒါမရှိသေးပါ</div></div>`;
+    return;
+  }
+  box.innerHTML = myOrders.map(o => {
+    const itemsText = Array.isArray(o.items) ? o.items.map(i => `${escapeHtml(i.name)} × ${i.quantity}`).join(", ") : "";
+    const isDone = o.status === "Completed";
+    return `
+      <div class="order-card">
+        <div class="order-top">
+          <div>
+            <div class="order-id">${escapeHtml(o.id)}</div>
+            <div class="order-date">${escapeHtml(o.date)} • ${escapeHtml(o.payment)}</div>
+          </div>
+          <div class="order-status" style="${isDone ? 'background:#f0fdf4;color:#16a34a;' : ''}">
+            ${escapeHtml(o.status || "Pending")}
+          </div>
+        </div>
+        ${o.address ? `<div class="order-date" style="color:#374151;margin-top:4px;">📍 ${escapeHtml(o.address)}</div>` : ""}
+        ${itemsText ? `<div class="order-items">${itemsText}</div>` : ""}
+        <div class="order-bottom">
+          <div class="order-total">${formatMoney(o.total)}</div>
+          <button type="button" class="print-button" onclick="openReceiptModal('${escapeAttr(o.id)}')">🧾 ဘောင်ချာကြည့်ရန်</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+/* ==================== BACK OFFICE (ADMIN / STAFF) ==================== */
+function isAdmin(){ return Boolean(currentUser && String(currentUser.role || "").toUpperCase() === "ADMIN"); }
+
+function focusPosBarcodeInput(){
+  const inp = document.getElementById("posBarcodeInput");
+  const posSec = document.getElementById("adminPos");
+  if(inp && posSec && !posSec.classList.contains("hidden")){
+    setTimeout(() => { try{ inp.focus(); } catch(e){} }, 120);
+  }
+}
+
+function openBackOffice(role){
+  document.getElementById("authPage").classList.add("hidden");
+  document.getElementById("customerPage").classList.add("hidden");
+  document.getElementById("adminPage").classList.remove("hidden");
+  const safeRole = String(role || (currentUser && currentUser.role) || "STAFF").toUpperCase();
+  const adminMode = safeRole === "ADMIN";
+  document.getElementById("panelLogo").textContent = adminMode ? "A" : "S";
+  document.getElementById("panelTitle").textContent = adminMode ? "Admin Panel" : "Staff POS Panel";
+  document.getElementById("panelUserBadge").textContent = `${(currentUser && currentUser.name) || "User"} (${safeRole}) • ${settings.shopName || "My Shop"}`;
+  document.getElementById("adminStatsGrid").classList.toggle("hidden", !adminMode);
+  document.querySelectorAll(".admin-only").forEach(el => {
+    el.classList.toggle("hidden", !adminMode);
+  });
+  applyShopSettingsUI();
+  if(adminMode){
+    renderAdminStats();
+    renderAdminUsers();
+  }
+  renderPosProducts();
+  renderPosCart();
+  renderOnlineOrders();
+  renderAdminOrders();
+  renderAdminCredits();
+  renderAdminProducts();
+  populateStockProductDropdown();
+  updateNetworkStatusUI();
+  adminTab("pos", document.getElementById("tabPosBtn"));
+}
+
+function renderAdminStats(){
+  document.getElementById("statProducts").textContent = products.length;
+  const todayStr = getYangonDateStr();
+  const monthStr = todayStr.slice(0, 7);
+  const validOrders = orders.filter(o => o.status !== "Cancelled");
+  const todayProfit = validOrders
+    .filter(o => getOrderIsoDate(o) === todayStr)
+    .reduce((s, o) => s + Number(o.totalProfit || 0), 0);
+
+  const monthProfit = validOrders
+    .filter(o => getOrderIsoDate(o).startsWith(monthStr))
+    .reduce((s, o) => s + Number(o.totalProfit || 0), 0);
+
+  const totalDue = credits
+    .filter(c => c.status !== "Paid" && c.status !== "Cancelled")
+    .reduce((s, c) => s + Number(c.dueAmount || 0), 0);
+
+  document.getElementById("statTodayProfit").textContent = todayProfit.toLocaleString("en-US") + " K";
+  document.getElementById("statMonthProfit").textContent = monthProfit.toLocaleString("en-US") + " K";
+  document.getElementById("statCreditsTotal").textContent = totalDue.toLocaleString("en-US") + " K";
+}
+
+function adminTab(tab, element){
+  document.querySelectorAll(".admin-tab").forEach(i => i.classList.remove("active"));
+  if(element) element.classList.add("active");
+  ["adminPos", "adminOnlineOrders", "adminOrders", "adminCredits", "adminProducts", "adminStock", "adminUsers", "adminSettings"].forEach(id => {
+    document.getElementById(id).classList.add("hidden");
+  });
+  const targetId = "admin" + tab.charAt(0).toUpperCase() + tab.slice(1);
+  document.getElementById(targetId).classList.remove("hidden");
+  if(tab === "pos") focusPosBarcodeInput();
+}
+
+/* ==================== POS WORKSPACE ==================== */
+function debouncedRenderPosProducts(){
+  clearTimeout(posSearchDebounceTimer);
+  posSearchDebounceTimer = setTimeout(() => {
+    renderPosProducts();
+  }, 150);
+}
+
+function handlePosBarcodeEnter(e){
+  if(e.key !== "Enter") return;
+  e.preventDefault();
+  clearTimeout(posSearchDebounceTimer);
+  const code = e.target.value.trim();
+  if(!code) return;
+  const foundByBarcode = products.find(p => String(p.barcode || "").trim().toLowerCase() === code.toLowerCase());
+  if(foundByBarcode){
+    addToPosCart(foundByBarcode.id);
+    e.target.value = "";
+    renderPosProducts();
+    focusPosBarcodeInput();
+  } else {
+    renderPosProducts();
+    toast("Barcode (" + code + ") နှင့် ကိုက်ညီသော ပစ္စည်းမတွေ့ပါ");
+  }
+}
+
+function renderPosProducts(){
+  const q = document.getElementById("posBarcodeInput").value.toLowerCase().trim();
+  const list = products.filter(p =>
+    String(p.name || "").toLowerCase().includes(q) || String(p.barcode || "").toLowerCase().includes(q)
+  );
+  const grid = document.getElementById("posProductsGrid");
+  if(!list.length){
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;padding:20px;"><div class="empty-title">ပစ္စည်းမတွေ့ပါ</div></div>`;
+    return;
+  }
+  grid.innerHTML = list.map(p => {
+    const st = Number(p.stock || 0);
+    const low = st <= Number(p.lowStockAlert || 5);
+    const pid = escapeAttr(p.id);
+    const imgSrc = p.image || "https://via.placeholder.com/200?text=No+Img";
+    return `
+      <div class="pos-item-card" style="${st <= 0 ? 'opacity:0.5;pointer-events:none;' : ''}" onclick="addToPosCart('${pid}')">
+        <img class="pos-item-img" src="${escapeAttr(imgSrc)}" loading="lazy" onerror="this.src='https://via.placeholder.com/200?text=No+Img'">
+        <div class="pos-item-body">
+          <div class="pos-item-name">${escapeHtml(p.name)}</div>
+          <div class="pos-item-price">${Number(p.price || 0).toLocaleString()} K</div>
+          <div class="pos-item-stock" style="${low ? 'color:#dc2626;font-weight:800;' : ''}">ကျန်: ${st} ${p.barcode ? '• #' + escapeHtml(p.barcode) : ''}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function addToPosCart(productId){
+  const prod = products.find(p => String(p.id) === String(productId));
+  if(!prod) return;
+  const stock = Number(prod.stock || 0);
+  if(stock <= 0) return toast("လက်ကျန်ပစ္စည်း ကုန်နေပါသည်");
+  const existing = posCart.find(i => String(i.productId) === String(productId));
+  if(existing){
+    existing.stock = stock;
+    if(existing.quantity >= stock) return toast("လက်ကျန်ထက် ပိုမရောင်းနိုင်ပါ");
+    existing.quantity++;
+  } else {
+    posCart.push({ productId: prod.id, name: prod.name, buyPrice: Number(prod.buyPrice || 0), price: Number(prod.price || 0), quantity: 1, stock: stock });
+  }
+  renderPosCart();
+}
+
+function renderPosCart(){
+  const box = document.getElementById("posCartList");
+  if(!posCart.length){
+    box.innerHTML = `<div style="text-align:center;color:#9ca3af;font-size:12px;padding:35px 10px;">Barcode ဖတ်ပါ သို့မဟုတ် ဘယ်ဘက်မှ ပစ္စည်းကို နှိပ်ရွေးပါ</div>`;
+    updatePosTotals();
+    return;
+  }
+  box.innerHTML = posCart.map(item => {
+    const pid = escapeAttr(item.productId);
+    return `
+      <div class="pos-cart-row">
+        <div style="flex:1;">
+          <div style="font-size:12px;font-weight:800;">${escapeHtml(item.name)}</div>
+          <div style="font-size:11px;color:#2563eb;font-weight:700;">${Number(item.price).toLocaleString()} × ${item.quantity} = ${(item.price * item.quantity).toLocaleString()} K</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;">
+          <button type="button" class="qty-btn" style="width:25px;height:25px;" onclick="changePosQty('${pid}', -1)">−</button>
+          <span style="font-size:12px;font-weight:900;min-width:18px;text-align:center;">${item.quantity}</span>
+          <button type="button" class="qty-btn" style="width:25px;height:25px;" onclick="changePosQty('${pid}', 1)">+</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+  updatePosTotals();
+}
+
+function changePosQty(productId, delta){
+  const idx = posCart.findIndex(i => String(i.productId) === String(productId));
+  if(idx === -1) return;
+  const latest = products.find(p => String(p.id) === String(productId));
+  const maxStock = latest ? Number(latest.stock || 0) : posCart[idx].stock;
+  const next = posCart[idx].quantity + delta;
+  if(next <= 0){ posCart.splice(idx, 1); }
+  else if(next > maxStock){ return toast("လက်ကျန်ပစ္စည်း မလုံလောက်ပါ"); }
+  else { posCart[idx].quantity = next; }
+  renderPosCart();
+}
+
+function clearPosCart(){
+  posCart = [];
+  document.getElementById("posPaidAmount").value = "";
+  document.getElementById("posCustomerName").value = "";
+  document.getElementById("posCustomerPhone").value = "";
+  const addrEl = document.getElementById("posCustomerAddress");
+  if(addrEl) addrEl.value = "";
+  renderPosCart();
+  focusPosBarcodeInput();
+}
+
+function getPosTotal(){ return posCart.reduce((s, i) => s + (i.price * i.quantity), 0); }
+
+function updatePosTotals(){
+  const total = getPosTotal();
+  const paidRaw = document.getElementById("posPaidAmount").value.trim();
+  const paid = paidRaw === "" ? 0 : Number(paidRaw);
+  const change = paid > total ? paid - total : 0;
+  const due = (paidRaw !== "" && paid < total && total > 0) ? (total - paid) : 0;
+  document.getElementById("posTotalDisplay").textContent = formatMoney(total);
+  document.getElementById("posChangeDisplay").textContent = formatMoney(change);
+  const dueRow = document.getElementById("posDueRow");
+  if(due > 0){
+    dueRow.classList.remove("hidden");
+    document.getElementById("posDueDisplay").textContent = formatMoney(due);
+  } else {
+    dueRow.classList.add("hidden");
+  }
+}
+
+function initiatePosCheckout(){
+  if(!posCart.length) return toast("ရောင်းချမည့် ပစ္စည်းအရင်ရွေးပါ");
+  const paidRaw = document.getElementById("posPaidAmount").value.trim();
+  if(paidRaw === ""){
+    document.getElementById("posPaidAmount").focus();
+    return toast("ပေးငွေ (MMK)* မဖြစ်မနေ ထည့်သွင်းပေးပါ");
+  }
+  const paidAmount = Number(paidRaw);
+  if(isNaN(paidAmount) || paidAmount < 0) return toast("ပေးငွေ မှန်ကန်စွာ ထည့်ပါ");
+  const total = getPosTotal();
+  const customerName = document.getElementById("posCustomerName").value.trim() || "Walk-in Customer";
+  const phone = normalizePhoneClient(document.getElementById("posCustomerPhone").value) || "-";
+  const customAddress = (document.getElementById("posCustomerAddress")?.value || "").trim();
+  const payment = document.getElementById("posPayment").value;
+
+  const clientOrderId = "ORD-" + Date.now();
+  const clientCreditId = "CRD-" + (Date.now() + 1);
+  const clientDateStr = getYangonDateTimeStr();
+  const clientIsoStr = getYangonDateStr();
+
+  if(paidAmount < total){
+    const creditAmount = total - paidAmount;
+    pendingPosOrderPayload = {
+      id: clientOrderId,
+      creditId: clientCreditId,
+      date: clientDateStr,
+      isoDate: clientIsoStr,
+      customerName, phone,
+      address: customAddress || "ဆိုင်တွင်းဝယ်ယူမှု (POS - အကြွေး)",
+      payment,
+      total, paidAmount, creditAmount, status: "Credit (အကြွေး)", orderType: "POS",
+      staffName: currentUser ? currentUser.name : "Staff",
+      items: posCart.map(c => ({ productId: c.productId, name: c.name, buyPrice: c.buyPrice, price: c.price, quantity: c.quantity }))
+    };
+    document.getElementById("creditConfirmMessage").innerHTML = `Customer <strong>"${escapeHtml(customerName)}"</strong> သည် စုစုပေါင်း <strong>${formatMoney(total)}</strong> အနက် <strong>${formatMoney(paidAmount)}</strong> သာ ပေးချေထားသဖြင့် ကျန်ငွေ <strong>${formatMoney(creditAmount)}</strong> ကို <strong>အကြွေးစာရင်း</strong> အဖြစ် မှတ်သားမည်လား?`;
+    document.getElementById("creditConfirmModal").classList.remove("hidden");
+    return;
+  }
+
+  submitPosOrderToServer({
+    id: clientOrderId,
+    date: clientDateStr,
+    isoDate: clientIsoStr,
+    customerName, phone,
+    address: customAddress || "ဆိုင်တွင်းဝယ်ယူမှု (POS)",
+    payment,
+    total, paidAmount, creditAmount: 0, status: "Completed", orderType: "POS",
+    staffName: currentUser ? currentUser.name : "Staff",
+    items: posCart.map(c => ({ productId: c.productId, name: c.name, buyPrice: c.buyPrice, price: c.price, quantity: c.quantity }))
+  });
+}
+
+function confirmCreditSale(){
+  closeModal("creditConfirmModal");
+  if(!pendingPosOrderPayload) return;
+  const payload = pendingPosOrderPayload;
+  pendingPosOrderPayload = null;
+  submitPosOrderToServer(payload);
+}
+
+function applyLocalPosOrder(orderPayload){
+  const totalProfit = (orderPayload.items || []).reduce((sum, item) => {
+    const prod = products.find(p => String(p.id) === String(item.productId));
+    const buy = Number(item.buyPrice || (prod ? prod.buyPrice : 0) || 0);
+    return sum + ((Number(item.price || 0) - buy) * Number(item.quantity || 0));
+  }, 0);
+
+  const localOrder = { ...orderPayload, totalProfit };
+  orders.unshift(localOrder);
+
+  if(Number(orderPayload.creditAmount || 0) > 0){
+    credits.unshift({
+      id: orderPayload.creditId || ("CRD-" + Date.now()),
+      orderId: localOrder.id,
+      date: localOrder.date,
+      customerName: localOrder.customerName,
+      phone: localOrder.phone,
+      totalAmount: Number(localOrder.total || 0),
+      paidAmount: Number(localOrder.paidAmount || 0),
+      dueAmount: Number(localOrder.creditAmount || 0),
+      status: "Unpaid"
+    });
+  }
+
+  (orderPayload.items || []).forEach(item => {
+    const p = products.find(x => String(x.id) === String(item.productId));
+    if(p) p.stock = Math.max(0, Number(p.stock || 0) - Number(item.quantity || 0));
+  });
+
+  saveLocalCache();
+  return localOrder;
+}
+
+async function submitPosOrderToServer(orderPayload){
+  const btn = document.getElementById("posCheckoutBtn");
+  btn.disabled = true;
+  btn.textContent = "ဘောင်ချာထုတ်နေသည်...";
+  try{
+    let finalOrder = null;
+    if(navigator.onLine){
+      try{
+        const res = await apiPost({ action: "placeOrder", order: orderPayload });
+        finalOrder = res.order || orderPayload;
+        orders.unshift(finalOrder);
+        if(res.credit) credits.unshift(res.credit);
+        (orderPayload.items || []).forEach(item => {
+          const p = products.find(x => String(x.id) === String(item.productId));
+          if(p) p.stock = Math.max(0, Number(p.stock || 0) - Number(item.quantity || 0));
+        });
+        saveLocalCache();
+      } catch(netErr){
+        finalOrder = applyLocalPosOrder(orderPayload);
+        enqueueOfflineAction({ action: "placeOrder", order: orderPayload });
+        toast("⚠️ Server ချိတ်ဆက်မရ၍ Offline စာရင်းထဲ သိမ်းထားပါသည်");
+      }
+    } else {
+      finalOrder = applyLocalPosOrder(orderPayload);
+      enqueueOfflineAction({ action: "placeOrder", order: orderPayload });
+      toast("📴 Offline Mode: ဖုန်းထဲသိမ်းပြီး ဘောင်ချာထုတ်ပြီးပါပြီ ✓");
+    }
+
+    clearPosCart();
+    renderPosProducts();
+    renderAdminProducts();
+    renderAdminOrders();
+    renderAdminCredits();
+    populateStockProductDropdown();
+    if(isAdmin()) renderAdminStats();
+    if(navigator.onLine){
+      toast(orderPayload.creditAmount > 0 ? "အကြွေးစာရင်းသွင်းပြီး ဘောင်ချာထုတ်ပြီးပါပြီ ✓" : "အရောင်းစာရင်းသွင်းပြီးပါပြီ ✓");
+    }
+    if(finalOrder && finalOrder.id){
+      openReceiptModal(finalOrder.id);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✅ ငွေရှင်းပြီး ဘောင်ချာထုတ်မည်";
+  }
+}
+
+/* ==================== ONLINE ORDERS ==================== */
+function renderOnlineOrders(){
+  const onlineList = orders.filter(o => (o.orderType || "Online") === "Online");
+  const pendingCount = onlineList.filter(o => o.status === "Pending").length;
+  const badge = document.getElementById("pendingOrderBadge");
+  badge.textContent = pendingCount;
+  badge.classList.toggle("hidden", pendingCount === 0);
+  const box = document.getElementById("onlineOrderList");
+  if(!onlineList.length){
+    box.innerHTML = `<div class="empty"><div class="empty-icon">🔔</div><div class="empty-title">Customer Online အော်ဒါ မရှိသေးပါ</div></div>`;
+    return;
+  }
+  const statuses = ["Pending", "Confirmed", "Preparing", "Shipping", "Completed", "Cancelled"];
+  box.innerHTML = onlineList.map(o => {
+    const itemsText = Array.isArray(o.items) ? o.items.map(i => `${escapeHtml(i.name)} × ${i.quantity}`).join(", ") : "";
+    const isPending = o.status === "Pending";
+    return `
+      <div class="admin-order" style="${isPending ? 'border:2px solid #f59e0b;background:#fffbeb;' : ''}">
+        <div class="admin-order-row">
+          <div>
+            <div class="admin-order-customer">
+              ${isPending ? '🆕 ' : ''}${escapeHtml(o.customerName)} (${escapeHtml(o.id)})
+            </div>
+            <div class="admin-order-phone">📞 ${escapeHtml(o.phone)} • 📍 ${escapeHtml(o.address)}</div>
+            <div class="admin-order-phone">💳 ${escapeHtml(o.payment)} • 🕒 ${escapeHtml(o.date)}</div>
+            ${itemsText ? `<div class="order-items">${itemsText}</div>` : ""}
+          </div>
+          <div class="admin-order-total">${formatMoney(o.total)}</div>
+        </div>
+        <select class="status-select" onchange="updateOrderStatus('${escapeAttr(o.id)}', this.value)">
+          ${statuses.map(st => `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`).join("")}
+        </select>
+        <div class="admin-actions" style="margin-top:10px;">
+          ${o.phone && o.phone !== "-" ? `<a href="tel:${escapeAttr(o.phone)}" class="edit-button" style="text-decoration:none;">📞 ဖုန်းဆက်ရန်</a>` : ""}
+          <button type="button" class="print-button" onclick="openReceiptModal('${escapeAttr(o.id)}')">🧾 ဘောင်ချာထုတ်ရန်</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+/* ==================== CREDITS ==================== */
+function renderAdminCredits(){
+  const box = document.getElementById("adminCreditList");
+  if(!credits.length){
+    box.innerHTML = `<div class="empty"><div class="empty-icon">📒</div><div class="empty-title">အကြွေးစာရင်း မရှိသေးပါ</div></div>`;
+    return;
+  }
+  box.innerHTML = credits.map(c => {
+    const isCancelled = c.status === "Cancelled";
+    const isPaid = c.status === "Paid" || Number(c.dueAmount) <= 0;
+    const borderStyle = isCancelled ? "border-left:4px solid #9ca3af;opacity:0.75;" : (!isPaid ? "border-left:4px solid #dc2626;" : "border-left:4px solid #16a34a;");
+    return `
+      <div class="admin-order" style="${borderStyle}">
+        <div class="admin-order-row">
+          <div>
+            <div class="admin-order-customer">${escapeHtml(c.customerName)} (${escapeHtml(c.orderId)})</div>
+            <div class="admin-order-phone">📞 ${escapeHtml(c.phone)} • 🕒 ${escapeHtml(c.date)}</div>
+            <div class="admin-order-phone">စုစုပေါင်း: ${formatMoney(c.totalAmount)} • ပေးပြီး: ${formatMoney(c.paidAmount)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px;color:#6b7280;">ကျန်ငွေ</div>
+            <div style="font-size:15px;font-weight:900;color:${isCancelled ? '#6b7280' : (isPaid ? '#16a34a' : '#dc2626')};">
+              ${isCancelled ? "ပယ်ဖျက်ပြီး (Cancelled)" : (isPaid ? "ရှင်းပြီး (Paid)" : formatMoney(c.dueAmount))}
+            </div>
+          </div>
+        </div>
+        ${(!isPaid && !isCancelled) ? `
+          <div class="admin-actions" style="margin-top:10px;">
+            <button type="button" class="edit-button" style="background:#16a34a;color:#fff;" onclick="openPayCreditModal('${escapeAttr(c.id)}')">💵 အကြွေးပြန်ဆပ်ငွေသွင်းရန်</button>
+            ${c.phone && c.phone !== "-" ? `<a href="tel:${escapeAttr(c.phone)}" class="edit-button" style="text-decoration:none;">📞 ဖုန်းခေါ်ရန်</a>` : ""}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }).join("");
+}
+
+function openPayCreditModal(creditId){
+  const c = credits.find(item => String(item.id) === String(creditId));
+  if(!c) return toast("အကြွေးစာရင်း မတွေ့ပါ");
+  const due = Number(c.dueAmount || 0);
+  if(due <= 0) return toast("ဤအကြွေးသည် ရှင်းပြီးသားဖြစ်ပါသည်");
+  document.getElementById("payCreditId").value = c.id;
+  document.getElementById("payCreditMaxDue").value = due;
+  document.getElementById("payCreditCustomerLabel").textContent = `👤 ${c.customerName} (${c.phone || "-"})`;
+  document.getElementById("payCreditOrderLabel").textContent = `Voucher: ${c.orderId} • စုစုပေါင်း: ${formatMoney(c.totalAmount)}`;
+  document.getElementById("payCreditDueDisplay").textContent = formatMoney(due);
+  document.getElementById("payCreditAmountInput").max = due;
+  document.getElementById("payCreditAmountInput").value = due;
+  document.getElementById("payCreditRemainingDisplay").textContent = formatMoney(0);
+  document.getElementById("payCreditModal").classList.remove("hidden");
+}
+
+function fillFullCreditAmount(){
+  const maxDue = Number(document.getElementById("payCreditMaxDue").value || 0);
+  document.getElementById("payCreditAmountInput").value = maxDue;
+  handleCreditPayInput();
+}
+
+function handleCreditPayInput(){
+  const maxDue = Number(document.getElementById("payCreditMaxDue").value || 0);
+  const inputEl = document.getElementById("payCreditAmountInput");
+  let val = Number(inputEl.value);
+  if(isNaN(val) || val < 0) val = 0;
+  if(val > maxDue){
+    val = maxDue;
+    inputEl.value = maxDue;
+    toast(`ကျန်ရှိအကြွေး (${formatMoney(maxDue)}) ထက် ကျော်လွန်ပြီး ထည့်၍မရပါ`);
+  }
+  const remaining = Math.max(0, maxDue - val);
+  document.getElementById("payCreditRemainingDisplay").textContent = formatMoney(remaining);
+}
+
+function applyLocalCreditPayment(creditId, payAmount){
+  const c = credits.find(item => String(item.id) === String(creditId));
+  if(!c) return;
+  const curPaid = Number(c.paidAmount || 0);
+  const curDue = Number(c.dueAmount || 0);
+  const actual = Math.min(curDue, Math.max(0, payAmount));
+  c.paidAmount = curPaid + actual;
+  c.dueAmount = Math.max(0, curDue - actual);
+  c.status = c.dueAmount <= 0 ? "Paid" : "Unpaid";
+
+  const ord = orders.find(o => String(o.id) === String(c.orderId));
+  if(ord){
+    ord.paidAmount = Number(ord.paidAmount || 0) + actual;
+    ord.creditAmount = c.dueAmount;
+    if(c.dueAmount <= 0 && ord.status === "Credit (အကြွေး)"){
+      ord.status = "Completed";
+    }
+  }
+  saveLocalCache();
+}
+
+async function submitPayCredit(){
+  const creditId = document.getElementById("payCreditId").value;
+  const maxDue = Number(document.getElementById("payCreditMaxDue").value || 0);
+  const payAmount = Number(document.getElementById("payCreditAmountInput").value || 0);
+  if(isNaN(payAmount) || payAmount <= 0) return toast("ပြန်ဆပ်မည့်ငွေပမာဏ မှန်ကန်စွာ ထည့်ပါ");
+  if(payAmount > maxDue) return toast(`ကျန်ရှိအကြွေး (${formatMoney(maxDue)}) ထက် ပိုမထည့်နိုင်ပါ`);
+
+  const btn = document.getElementById("submitPayCreditBtn");
+  btn.disabled = true;
+  btn.textContent = "သိမ်းဆည်းနေသည်...";
+  try{
+    applyLocalCreditPayment(creditId, payAmount);
+    if(navigator.onLine){
+      try{
+        await apiPost({ action: "payCredit", creditId, payAmount });
+      } catch(e){
+        enqueueOfflineAction({ action: "payCredit", creditId, payAmount });
+      }
+    } else {
+      enqueueOfflineAction({ action: "payCredit", creditId, payAmount });
+    }
+    closeModal("payCreditModal");
+    renderAdminCredits();
+    renderAdminOrders();
+    if(isAdmin()) renderAdminStats();
+    toast("အကြွေးဆပ်ငွေ မှတ်တမ်းတင်ပြီးပါပြီ ✓");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "အကြွေးဆပ်ငွေ သိမ်းမည်";
+  }
+}
+
+/* ==================== STOCK IN / OUT ==================== */
+function populateStockProductDropdown(){
+  const select = document.getElementById("stockProductSelect");
+  if(!select) return;
+  const currentVal = select.value;
+  select.innerHTML = `<option value="">-- ပစ္စည်းရွေးချယ်ပါ --</option>` + products.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(p.name)} (${escapeHtml(p.barcode || 'No Code')}) - ကျန်: ${p.stock}</option>`).join("");
+  if(currentVal) select.value = currentVal;
+  renderSelectedStockProductCard();
+}
+
+function renderSelectedStockProductCard(){
+  const id = document.getElementById("stockProductSelect").value;
+  const box = document.getElementById("selectedStockProductInfo");
+  if(!id){ box.innerHTML = ""; return; }
+  const p = products.find(item => String(item.id) === String(id));
+  if(!p){ box.innerHTML = ""; return; }
+  const low = Number(p.stock) <= Number(p.lowStockAlert || 5);
+  box.innerHTML = `
+    <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;">
+      <img src="${escapeAttr(p.image || 'https://via.placeholder.com/200')}" style="width:72px;height:72px;border-radius:12px;object-fit:cover;" onerror="this.src='https://via.placeholder.com/200'">
+      <div style="flex:1;">
+        <div style="font-size:15px;font-weight:900;">${escapeHtml(p.name)}</div>
+        <div style="font-size:11px;color:#6b7280;margin-top:3px;">Barcode: <strong>${escapeHtml(p.barcode || "-")}</strong> • Category: ${escapeHtml(p.category)}</div>
+        <div style="font-size:12px;margin-top:5px;">
+          ဝယ်ဈေး: <strong>${formatMoney(p.buyPrice)}</strong> | ရောင်းဈေး: <strong style="color:#2563eb;">${formatMoney(p.price)}</strong>
+        </div>
+        <div style="font-size:13px;font-weight:900;margin-top:4px;color:${low ? '#dc2626' : '#16a34a'};">
+          လက်ရှိလက်ကျန် (Current Stock): ${p.stock} ခု ${low ? '⚠️ (လက်ကျန်နည်းနေပါသည်)' : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function submitStockAdjustment(){
+  const productId = document.getElementById("stockProductSelect").value;
+  const qty = Number(document.getElementById("stockAdjustQty").value || 0);
+  const moveType = document.getElementById("stockAdjustAction").value;
+  if(!productId) return toast("Product ကို အရင်ရွေးချယ်ပါ");
+  if(isNaN(qty) || qty <= 0) return toast("QTY အရေအတွက် ထည့်သွင်းပါ");
+  const prod = products.find(p => String(p.id) === String(productId));
+  if(prod && moveType === "OUT" && qty > Number(prod.stock || 0)){
+    return toast(`လက်ကျန် (${prod.stock}) ထက် ပိုမထုတ်နိုင်ပါ`);
+  }
+  const btn = document.getElementById("saveStockAdjustBtn");
+  btn.disabled = true;
+  btn.textContent = "သိမ်းဆည်းနေသည်...";
+  try{
+    const targetId = prod ? prod.id : productId;
+    if(prod){
+      prod.stock = moveType === "OUT" ? Math.max(0, Number(prod.stock || 0) - qty) : (Number(prod.stock || 0) + qty);
+      saveLocalCache();
+    }
+    if(navigator.onLine){
+      try{
+        await apiPost({ action: "adjustStock", productId: targetId, qty, moveType, staffName: currentUser ? currentUser.name : "Admin" });
+      } catch(e){
+        enqueueOfflineAction({ action: "adjustStock", productId: targetId, qty, moveType, staffName: currentUser ? currentUser.name : "Admin" });
+      }
+    } else {
+      enqueueOfflineAction({ action: "adjustStock", productId: targetId, qty, moveType, staffName: currentUser ? currentUser.name : "Admin" });
+    }
+    document.getElementById("stockAdjustQty").value = "";
+    populateStockProductDropdown();
+    renderSelectedStockProductCard();
+    renderAdminProducts();
+    renderPosProducts();
+    toast("Stock အရေအတွက် ပြင်ဆင်သိမ်းဆည်းပြီးပါပြီ ✓");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "သိမ်းမည်";
+  }
+}
+
+/* ==================== ADMIN PRODUCTS & PRICE GUARD ==================== */
+function validatePriceRelation(){
+  const buyRaw = document.getElementById("newProductBuyPrice").value.trim();
+  const sellRaw = document.getElementById("newProductPrice").value.trim();
+  const warnEl = document.getElementById("priceWarningText");
+  if(!warnEl) return true;
+  if(buyRaw !== "" && sellRaw !== ""){
+    const buy = Number(buyRaw);
+    const sell = Number(sellRaw);
+    if(!isNaN(buy) && !isNaN(sell) && sell < buy){
+      warnEl.classList.remove("hidden");
+      return false;
+    }
+  }
+  warnEl.classList.add("hidden");
+  return true;
+}
+
+function renderAdminProducts(){
+  const box = document.getElementById("adminProductList");
+  if(!products.length){
+    box.innerHTML = `<div class="empty"><div class="empty-icon">📦</div><div class="empty-title">ပစ္စည်းမရှိသေးပါ</div></div>`;
+    return;
+  }
+  const adminMode = isAdmin();
+  box.innerHTML = products.map(p => {
+    const st = Number(p.stock || 0);
+    const alertLimit = Number(p.lowStockAlert || 5);
+    const isLow = st <= alertLimit;
+    const pid = escapeAttr(p.id);
+    const isDeleting = String(deletingProductId) === String(p.id);
+    return `
+      <div class="admin-product ${isLow ? 'low-alert' : ''}">
+        <img class="admin-product-image" src="${escapeAttr(p.image || 'https://via.placeholder.com/200')}" onerror="this.src='https://via.placeholder.com/200'">
+        <div class="admin-product-info">
+          <div class="admin-product-name">
+            ${escapeHtml(p.name)}
+            ${p.isNew ? `<span class="badge-type badge-new">✨ NEW</span>` : ""}
+            ${p.showOnline === false ? `<span class="badge-type badge-instore">🏪 ဆိုင်တွင်းသာ</span>` : ""}
+            ${isLow ? `<span style="background:#dc2626;color:#fff;font-size:9px;padding:2px 6px;border-radius:6px;margin-left:4px;">⚠️ လက်ကျန်နည်း</span>` : ""}
+          </div>
+          <div class="admin-product-price">
+            ရောင်းဈေး: ${formatMoney(p.price)} <span style="color:#6b7280;font-size:11px;font-weight:700;">(ဝယ်ဈေး: ${Number(p.buyPrice || 0).toLocaleString()} K)</span>
+          </div>
+          <div class="admin-product-stock">
+            လက်ကျန်: <strong style="${isLow ? 'color:#dc2626;' : ''}">${st}</strong> (သတိပေး: ${alertLimit}) • ${escapeHtml(p.category)} ${p.barcode ? `• Code: <strong>${escapeHtml(p.barcode)}</strong>` : ""}
+          </div>
+          ${adminMode ? `
+            <div class="admin-actions">
+              <button type="button" class="edit-button" onclick="openEditProductModal('${pid}')">✏️ ပြင်မည်</button>
+              <button type="button" class="delete-button" ${isDeleting ? "disabled" : ""} onclick="deleteProduct('${pid}')">${isDeleting ? "ဖျက်နေသည်..." : "🗑 ဖျက်မည်"}</button>
+            </div>
+          ` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function populateCategoryDropdown(selectedVal = "စားသောက်ကုန်"){
+  const select = document.getElementById("newProductCategory");
+  select.innerHTML = categoriesList.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join("") + `<option value="__NEW__">➕ New (Category အသစ်ထည့်ရန်)</option>`;
+  if(categoriesList.includes(selectedVal)){
+    select.value = selectedVal;
+  }
+  document.getElementById("newCategoryInputRow").classList.add("hidden");
+}
+
+function handleCategorySelectChange(selectEl){
+  if(selectEl.value === "__NEW__"){
+    document.getElementById("newCategoryInputRow").classList.remove("hidden");
+    document.getElementById("customCategoryName").focus();
+  } else {
+    document.getElementById("newCategoryInputRow").classList.add("hidden");
+  }
+}
+
+function confirmAddNewCategory(){
+  const newCat = document.getElementById("customCategoryName").value.trim();
+  if(!newCat) return toast("Category အမည်ရိုက်ထည့်ပါ");
+  if(!categoriesList.includes(newCat)){
+    categoriesList.push(newCat);
+  }
+  populateCategoryDropdown(newCat);
+  document.getElementById("customCategoryName").value = "";
+  toast(`Category "${newCat}" ထည့်ပြီးပါပြီ ✓`);
+}
+
+function generateAutoBarcode(){
+  const randomCode = "P" + Math.floor(100000 + Math.random() * 900000);
+  document.getElementById("newProductBarcode").value = randomCode;
+  updateProductQrPreview();
+}
+
+function updateProductQrPreview(){
+  const code = document.getElementById("newProductBarcode").value.trim();
+  const qrBox = document.getElementById("productQrBox");
+  const label = document.getElementById("qrCodeTextLabel");
+  qrBox.innerHTML = "";
+  label.textContent = code || "-";
+  if(code && typeof QRCode !== "undefined"){
+    new QRCode(qrBox, {
+      text: code,
+      width: 96,
+      height: 96,
+      colorDark: "#000000",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  }
+}
+
+function downloadProductQrImage(){
+  const code = document.getElementById("newProductBarcode").value.trim();
+  if(!code) return toast("Barcode / QR Code အရင်ထည့်ပါ");
+  const prodName = document.getElementById("newProductName").value.trim() || code;
+  if(typeof QRCode === "undefined") return toast("QR Library အဆင်သင့်မဖြစ်သေးပါ");
+
+  const tempDiv = document.createElement("div");
+  tempDiv.style.position = "fixed";
+  tempDiv.style.left = "-9999px";
+  document.body.appendChild(tempDiv);
+
+  const qrSize = 420;
+  new QRCode(tempDiv, {
+    text: code,
+    width: qrSize,
+    height: qrSize,
+    colorDark: "#000000",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  setTimeout(() => {
+    try{
+      const srcCanvas = tempDiv.querySelector("canvas");
+      const srcImg = tempDiv.querySelector("img");
+      const quietMargin = 48;
+      const labelHeight = 76;
+      const outCanvas = document.createElement("canvas");
+      outCanvas.width = qrSize + (quietMargin * 2);
+      outCanvas.height = qrSize + (quietMargin * 2) + labelHeight;
+
+      const ctx = outCanvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+
+      if(srcCanvas){
+        ctx.drawImage(srcCanvas, quietMargin, quietMargin, qrSize, qrSize);
+      } else if(srcImg && srcImg.src){
+        ctx.drawImage(srcImg, quietMargin, quietMargin, qrSize, qrSize);
+      }
+
+      ctx.fillStyle = "#000000";
+      ctx.textAlign = "center";
+      ctx.font = "bold 24px Arial, sans-serif";
+      const shortName = prodName.length > 26 ? prodName.slice(0, 26) + "..." : prodName;
+      ctx.fillText(shortName, outCanvas.width / 2, qrSize + quietMargin + 30);
+      ctx.font = "bold 22px 'Courier New', monospace";
+      ctx.fillText(code, outCanvas.width / 2, qrSize + quietMargin + 60);
+
+      const finalDataUrl = outCanvas.toDataURL("image/png");
+      if(window.AppInventor && typeof window.AppInventor.setWebViewString === "function"){
+        window.AppInventor.setWebViewString("SAVE_QR:" + `QR_${code}.png` + "|" + finalDataUrl);
+      }
+      const link = document.createElement("a");
+      link.href = finalDataUrl;
+      link.download = `QR_${prodName.replace(/[^a-zA-Z0-9_\u1000-\u109F-]/g, "_")}_${code}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      toast("ကြည်လင်ပြတ်သားသော QR စတစ်ကာပုံ သိမ်းဆည်းပြီးပါပြီ ✓");
+    } finally {
+      document.body.removeChild(tempDiv);
+    }
+  }, 80);
+}
+
+function compressAndApplyProductImage(rawDataUrl, sourceLabel = "ဓာတ်ပုံ"){
+  if(!rawDataUrl || typeof rawDataUrl !== "string") return;
+  const img = new Image();
+  img.onload = function(){
+    const canvas = document.createElement("canvas");
+    let maxDim = 240;
+    let quality = 0.65;
+    let compressedDataUrl = "";
+    for(let attempt = 0; attempt < 4; attempt++){
+      let w = img.width;
+      let h = img.height;
+      if(w > h && w > maxDim){ h = Math.round(h * maxDim / w); w = maxDim; }
+      else if(h > maxDim){ w = Math.round(w * maxDim / h); h = maxDim; }
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      compressedDataUrl = canvas.toDataURL("image/jpeg", quality);
+      if(compressedDataUrl.length <= 45000) break;
+      maxDim = Math.round(maxDim * 0.75);
+      quality = Math.max(0.35, quality - 0.15);
+    }
+    if(compressedDataUrl.length > 48000){
+      return toast("ပုံဖိုင်အရွယ်အစား ကြီးလွန်းနေပါသည်၊ အခြားပုံရွေးပေးပါ");
+    }
+    document.getElementById("newProductImage").value = compressedDataUrl;
+    document.getElementById("productImagePreview").src = compressedDataUrl;
+    document.getElementById("productImagePreviewBox").classList.remove("hidden");
+    toast(`${sourceLabel} ထည့်သွင်းပြီးပါပြီ ✓`);
+  };
+  img.onerror = function(){ toast("ပုံဖိုင် ဖတ်၍မရပါ"); };
+  img.src = rawDataUrl.startsWith("data:") ? rawDataUrl : ("data:image/jpeg;base64," + rawDataUrl);
+}
+
+function triggerProductPhoto(mode){
+  if(window.AppInventor && typeof window.AppInventor.setWebViewString === "function"){
+    window.AppInventor.setWebViewString(mode === "camera" ? "PICK_CAMERA" : "PICK_GALLERY");
+    return;
+  }
+  const inputEl = document.getElementById(mode === "camera" ? "cameraPhotoInput" : "galleryPhotoInput");
+  if(inputEl) inputEl.click();
+}
+
+function receiveImageFromAppInventor(base64DataUrl){
+  compressAndApplyProductImage(base64DataUrl, "App မှ ဓာတ်ပုံ");
+}
+
+function handleProductImageFile(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){ compressAndApplyProductImage(e.target.result, "ဓာတ်ပုံ"); };
+  reader.readAsDataURL(file);
+  event.target.value = "";
+}
+
+function openProductModal(){
+  if(!isAdmin()) return toast("Admin သာလျှင် ပစ္စည်းအသစ်ထည့်ခွင့်ရှိပါသည်");
+  document.getElementById("productModalTitle").textContent = "ပစ္စည်းအသစ်ထည့်ရန်";
+  document.getElementById("editProductId").value = "";
+  document.getElementById("newProductName").value = "";
+  document.getElementById("newProductBuyPrice").value = "";
+  document.getElementById("newProductPrice").value = "";
+  document.getElementById("priceWarningText").classList.add("hidden");
+  document.getElementById("newProductStock").value = "";
+  document.getElementById("newProductLowStock").value = "5";
+  document.getElementById("newProductIsNew").checked = true;
+  document.getElementById("newProductShowOnline").checked = true;
+  document.getElementById("newProductImage").value = "";
+  document.getElementById("newProductDesc").value = "";
+  document.getElementById("productImagePreviewBox").classList.add("hidden");
+  populateCategoryDropdown(categoriesList[0]);
+  generateAutoBarcode();
+  document.getElementById("productModal").classList.remove("hidden");
+}
+
+function openEditProductModal(id){
+  if(!isAdmin()) return toast("Admin သာလျှင် ပြင်ဆင်ခွင့်ရှိပါသည်");
+  const prod = products.find(p => String(p.id) === String(id));
+  if(!prod) return;
+  document.getElementById("productModalTitle").textContent = "ပစ္စည်းပြင်ဆင်ရန်";
+  document.getElementById("editProductId").value = prod.id;
+  document.getElementById("newProductName").value = prod.name || "";
+  document.getElementById("newProductBarcode").value = prod.barcode || "";
+  document.getElementById("newProductBuyPrice").value = prod.buyPrice || 0;
+  document.getElementById("newProductPrice").value = prod.price || 0;
+  validatePriceRelation();
+  document.getElementById("newProductStock").value = prod.stock || 0;
+  document.getElementById("newProductLowStock").value = prod.lowStockAlert ?? 5;
+  document.getElementById("newProductIsNew").checked = prod.isNew === true;
+  document.getElementById("newProductShowOnline").checked = prod.showOnline !== false;
+  document.getElementById("newProductImage").value = prod.image || "";
+  document.getElementById("newProductDesc").value = prod.description || "";
+  if(prod.image){
+    document.getElementById("productImagePreview").src = prod.image;
+    document.getElementById("productImagePreviewBox").classList.remove("hidden");
+  } else {
+    document.getElementById("productImagePreviewBox").classList.add("hidden");
+  }
+  populateCategoryDropdown(prod.category || "အခြား");
+  updateProductQrPreview();
+  document.getElementById("productModal").classList.remove("hidden");
+}
+
+async function saveProduct(){
+  if(!isAdmin()) return toast("Admin သာလျှင် သိမ်းဆည်းခွင့်ရှိပါသည်");
+  const editId = document.getElementById("editProductId").value.trim();
+  const name = document.getElementById("newProductName").value.trim();
+  const barcode = document.getElementById("newProductBarcode").value.trim();
+  const buyPriceRaw = document.getElementById("newProductBuyPrice").value.trim();
+  const priceRaw = document.getElementById("newProductPrice").value.trim();
+  const stockRaw = document.getElementById("newProductStock").value.trim();
+  const lowStockAlert = Number(document.getElementById("newProductLowStock").value || 5);
+  const isNew = document.getElementById("newProductIsNew").checked;
+  const showOnline = document.getElementById("newProductShowOnline").checked;
+  const category = document.getElementById("newProductCategory").value;
+  const image = document.getElementById("newProductImage").value.trim();
+  const description = document.getElementById("newProductDesc").value.trim();
+
+  if(!name) return toast("ပစ္စည်းအမည်* ထည့်ပါ");
+  if(!barcode) return toast("Barcode* ထည့်ပါ");
+  if(buyPriceRaw === "" || priceRaw === "") return toast("ဝယ်ဈေး* နှင့် ရောင်းဈေး* ထည့်ပါ");
+
+  const buyPriceNum = Number(buyPriceRaw);
+  const priceNum = Number(priceRaw);
+  if(isNaN(buyPriceNum) || isNaN(priceNum) || buyPriceNum < 0 || priceNum < 0){
+    return toast("ဈေးနှုန်းများ မှန်ကန်စွာ ထည့်ပါ");
+  }
+  if(!validatePriceRelation() || priceNum < buyPriceNum){
+    document.getElementById("newProductPrice").focus();
+    return toast("ရောင်းဈေးသည် ဝယ်ဈေးထက် နည်း၍မရပါ");
+  }
+
+  if(stockRaw === "") return toast("လက်ကျန်* ထည့်ပါ");
+  if(category === "__NEW__") return toast("Category အသစ်ကို အရင် ထည့်မည် နှိပ်ပါ");
+  if(!image) return toast("ပစ္စည်းဓာတ်ပုံ* ရိုက်ထည့်ပါ သို့မဟုတ် ရွေးပါ");
+  if(image.length > 49000) return toast("ပုံဖိုင်အရွယ်အစား ကြီးလွန်းနေပါသည်၊ အခြားပုံရွေးပေးပါ");
+
+  const dup = products.find(p => String(p.id) !== String(editId) && String(p.barcode || "").trim().toLowerCase() === barcode.toLowerCase());
+  if(dup){
+    return toast(`Barcode (${barcode}) သည် "${dup.name}" တွင် ရှိပြီးသားဖြစ်နေပါသည်`);
+  }
+
+  const btn = document.getElementById("saveProductBtn");
+  btn.disabled = true;
+  btn.textContent = "Saving...";
+  try{
+    const payloadObj = {
+      name, barcode,
+      buyPrice: buyPriceNum,
+      price: priceNum,
+      stock: Number(stockRaw),
+      lowStockAlert,
+      category,
+      isNew,
+      showOnline,
+      image,
+      description
+    };
+    if(editId){
+      const existingProd = products.find(p => String(p.id) === String(editId));
+      payloadObj.id = existingProd ? existingProd.id : editId;
+      const idx = products.findIndex(p => String(p.id) === String(editId));
+      if(idx !== -1) products[idx] = payloadObj;
+      saveLocalCache();
+      if(navigator.onLine){
+        await apiPost({ action: "updateProduct", product: payloadObj });
+      } else {
+        enqueueOfflineAction({ action: "updateProduct", product: payloadObj });
+      }
+      toast("ပစ္စည်းပြင်ပြီးပါပြီ ✓");
+    } else {
+      payloadObj.id = "PRD-" + Date.now();
+      products.push(payloadObj);
+      saveLocalCache();
+      if(navigator.onLine){
+        const res = await apiPost({ action: "addProduct", product: payloadObj });
+        if(res.product){
+          const idx = products.findIndex(p => String(p.id) === String(payloadObj.id));
+          if(idx !== -1) products[idx] = { ...res.product, isNew, showOnline };
+          saveLocalCache();
+        }
+      } else {
+        enqueueOfflineAction({ action: "addProduct", product: payloadObj });
+      }
+      toast("ပစ္စည်းထည့်ပြီးပါပြီ ✓");
+    }
+    closeModal("productModal");
+    renderAdminStats();
+    renderAdminProducts();
+    renderPosProducts();
+    populateStockProductDropdown();
+  } catch(err){
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Save Product";
+  }
+}
+
+async function deleteProduct(id){
+  if(!isAdmin()) return toast("Admin သာလျှင် ဖျက်ခွင့်ရှိပါသည်");
+  if(deletingProductId) return;
+  if(!confirm("ဒီပစ္စည်းကို ဖျက်မှာ သေချာပါသလား?")) return;
+  deletingProductId = id;
+  renderAdminProducts();
+  try{
+    products = products.filter(p => String(p.id) !== String(id));
+    saveLocalCache();
+    if(navigator.onLine){
+      await apiPost({ action: "deleteProduct", id });
+    } else {
+      enqueueOfflineAction({ action: "deleteProduct", id });
+    }
+    renderAdminStats();
+    renderPosProducts();
+    populateStockProductDropdown();
+    toast("ပစ္စည်းဖျက်ပြီးပါပြီ");
+  } catch(err){
+    toast(err.message);
+  } finally {
+    deletingProductId = null;
+    renderAdminProducts();
+  }
+}
+
+/* ==================== SALES & PROFIT REPORT & ORDER EDIT ==================== */
+function handleReportPeriodChange(){
+  const period = document.getElementById("reportPeriodSelect").value;
+  document.getElementById("customDateRangeRow").classList.toggle("hidden", period !== "CUSTOM");
+  renderAdminOrders();
+}
+
+function getFilteredAdminOrders(){
+  const q = (document.getElementById("orderSearchInput")?.value || "").toLowerCase().trim();
+  const period = document.getElementById("reportPeriodSelect")?.value || "ALL";
+  const startD = document.getElementById("reportStartDate")?.value || "";
+  const endD = document.getElementById("reportEndDate")?.value || "";
+  const todayStr = getYangonDateStr();
+  const monthStr = todayStr.slice(0, 7);
+
+  return orders.filter(o => {
+    const matchSearch = String(o.id).toLowerCase().includes(q) || String(o.customerName).toLowerCase().includes(q) || String(o.phone).toLowerCase().includes(q);
+    if(!matchSearch) return false;
+    const dStr = getOrderIsoDate(o);
+    if(period === "TODAY") return dStr === todayStr;
+    if(period === "MONTH") return dStr.startsWith(monthStr);
+    if(period === "CUSTOM"){
+      if(startD && dStr < startD) return false;
+      if(endD && dStr > endD) return false;
+    }
+    return true;
+  });
+}
+
+function renderAdminOrders(){
+  const box = document.getElementById("adminOrderList");
+  const filtered = getFilteredAdminOrders();
+  const valid = filtered.filter(o => o.status !== "Cancelled");
+  const totalSales = valid.reduce((s, o) => s + Number(o.total || 0), 0);
+  const totalProfit = valid.reduce((s, o) => s + Number(o.totalProfit || 0), 0);
+  document.getElementById("filteredSalesSum").textContent = formatMoney(totalSales);
+  document.getElementById("filteredProfitSum").textContent = formatMoney(totalProfit);
+  document.getElementById("filteredCountSum").textContent = valid.length + " စောင်";
+  if(!filtered.length){
+    box.innerHTML = `<div class="empty"><div class="empty-icon">🛒</div><div class="empty-title">အရောင်းမှတ်တမ်း မရှိပါ</div></div>`;
+    return;
+  }
+  const statuses = ["Pending", "Confirmed", "Preparing", "Shipping", "Completed", "Credit (အကြွေး)", "Cancelled"];
+  const adminMode = isAdmin();
+  box.innerHTML = filtered.map(o => {
+    const itemsText = Array.isArray(o.items) ? o.items.map(i => `${escapeHtml(i.name)} × ${i.quantity}`).join(", ") : "";
+    const creditTag = Number(o.creditAmount || 0) > 0 ? `<span class="badge-type" style="background:#fee2e2;color:#dc2626;">အကြွေး: ${Number(o.creditAmount).toLocaleString()} K</span>` : "";
+    const isDeleting = String(deletingOrderId) === String(o.id);
+    return `
+      <div class="admin-order">
+        <div class="admin-order-row">
+          <div>
+            <div class="admin-order-customer">
+              ${escapeHtml(o.customerName)} (${escapeHtml(o.id)}) <span class="badge-type">${escapeHtml(o.orderType || "Online")}</span> ${creditTag}
+            </div>
+            <div class="admin-order-phone">📞 ${escapeHtml(o.phone)} • 💳 ${escapeHtml(o.payment)} • 🕒 ${escapeHtml(o.date)}</div>
+            ${o.address ? `<div class="admin-order-phone">📍 ${escapeHtml(o.address)}</div>` : ""}
+            ${itemsText ? `<div class="order-items">${itemsText}</div>` : ""}
+          </div>
+          <div class="admin-order-total">
+            <div>${formatMoney(o.total)}</div>
+            <div style="font-size:11px;color:#16a34a;margin-top:2px;">အမြတ်: +${Number(o.totalProfit || 0).toLocaleString()} K</div>
+          </div>
+        </div>
+        <select class="status-select" onchange="updateOrderStatus('${escapeAttr(o.id)}', this.value)">
+          ${statuses.map(st => `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`).join("")}
+        </select>
+        <div class="admin-actions" style="margin-top:10px;">
+          <button type="button" class="print-button" onclick="openReceiptModal('${escapeAttr(o.id)}')">🧾 ဘောင်ချာ / Print / PDF</button>
+          ${adminMode ? `
+            <button type="button" class="edit-button" onclick="openEditOrderModal('${escapeAttr(o.id)}')">✏️ ပြင်မည်</button>
+            <button type="button" class="delete-button" ${isDeleting ? "disabled" : ""} onclick="deleteOrderRecord('${escapeAttr(o.id)}')">${isDeleting ? "ဖျက်နေသည်..." : "🗑 ဖျက်မည်"}</button>
+          ` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function applyLocalOrderStatus(orderId, newStatus){
+  const ord = orders.find(o => String(o.id) === String(orderId));
+  if(!ord) return;
+  const prevStatus = ord.status;
+  ord.status = newStatus;
+
+  if(prevStatus !== "Cancelled" && newStatus === "Cancelled"){
+    (ord.items || []).forEach(item => {
+      const p = products.find(x => String(x.id) === String(item.productId));
+      if(p) p.stock = Number(p.stock || 0) + Number(item.quantity || 0);
+    });
+    const cred = credits.find(c => String(c.orderId) === String(orderId));
+    if(cred && cred.status !== "Paid") cred.status = "Cancelled";
+  } else if(prevStatus === "Cancelled" && newStatus !== "Cancelled"){
+    (ord.items || []).forEach(item => {
+      const p = products.find(x => String(x.id) === String(item.productId));
+      if(p) p.stock = Math.max(0, Number(p.stock || 0) - Number(item.quantity || 0));
+    });
+    const cred = credits.find(c => String(c.orderId) === String(orderId));
+    if(cred && cred.status === "Cancelled") cred.status = Number(cred.dueAmount || 0) > 0 ? "Unpaid" : "Paid";
+  }
+  saveLocalCache();
+}
+
+async function updateOrderStatus(orderId, newStatus){
+  try{
+    applyLocalOrderStatus(orderId, newStatus);
+    if(navigator.onLine){
+      try{
+        await apiPost({ action: "updateOrderStatus", orderId, status: newStatus });
+      } catch(e){
+        enqueueOfflineAction({ action: "updateOrderStatus", orderId, status: newStatus });
+      }
+    } else {
+      enqueueOfflineAction({ action: "updateOrderStatus", orderId, status: newStatus });
+    }
+    renderOnlineOrders();
+    renderAdminOrders();
+    renderAdminCredits();
+    renderAdminProducts();
+    renderPosProducts();
+    if(isAdmin()) renderAdminStats();
+    toast("Status ပြောင်းပြီးပါပြီ ✓");
+  } catch(err){
+    toast(err.message);
+  }
+}
+
+function openEditOrderModal(orderId){
+  if(!isAdmin()) return toast("Admin သာလျှင် ပြင်ဆင်ခွင့်ရှိပါသည်");
+  const ord = orders.find(o => String(o.id) === String(orderId));
+  if(!ord) return toast("အရောင်းမှတ်တမ်း မတွေ့ပါ");
+  document.getElementById("editOrderId").value = ord.id;
+  document.getElementById("editOrderCustomer").value = ord.customerName || "";
+  document.getElementById("editOrderPhone").value = ord.phone || "";
+  document.getElementById("editOrderAddress").value = ord.address || "";
+  document.getElementById("editOrderPayment").value = ord.payment || "Cash";
+  document.getElementById("editOrderStatus").value = ord.status || "Pending";
+  document.getElementById("editOrderPaidAmount").value = Number(ord.paidAmount ?? ord.total ?? 0);
+
+  const addSel = document.getElementById("editOrderAddProductSelect");
+  addSel.innerHTML = `<option value="">-- ထပ်ပေါင်းမည့် ပစ္စည်းရွေးပါ --</option>` + products.map(p =>
+    `<option value="${escapeAttr(p.id)}">${escapeHtml(p.name)} (${Number(p.price || 0).toLocaleString()} K • ကျန်: ${p.stock})</option>`
+  ).join("");
+
+  editingOrderItems = JSON.parse(JSON.stringify(ord.items || []));
+  renderEditingOrderItems();
+  document.getElementById("editOrderModal").classList.remove("hidden");
+}
+
+function addProductToEditingOrder(){
+  const sel = document.getElementById("editOrderAddProductSelect");
+  const pid = sel.value;
+  if(!pid) return toast("ထပ်ပေါင်းမည့် ပစ္စည်းကို အရင်ရွေးပါ");
+  const prod = products.find(p => String(p.id) === String(pid));
+  if(!prod) return toast("ပစ္စည်းမတွေ့ပါ");
+
+  const existing = editingOrderItems.find(i => String(i.productId) === String(prod.id));
+  if(existing){
+    existing.quantity = Number(existing.quantity || 0) + 1;
+  } else {
+    editingOrderItems.push({
+      productId: prod.id,
+      name: prod.name,
+      buyPrice: Number(prod.buyPrice || 0),
+      price: Number(prod.price || 0),
+      quantity: 1
+    });
+  }
+  sel.value = "";
+  renderEditingOrderItems();
+  toast(`"${prod.name}" ကို ဘောင်ချာထဲ ထည့်ပြီးပါပြီ ✓`);
+}
+
+function recalcEditOrderTotals(){
+  const total = editingOrderItems.reduce((s, i) => s + (Number(i.price) * Number(i.quantity)), 0);
+  const status = document.getElementById("editOrderStatus").value;
+  let paid = Number(document.getElementById("editOrderPaidAmount").value || 0);
+  if(paid < 0) paid = 0;
+  const due = status === "Cancelled" ? 0 : Math.max(0, total - paid);
+  document.getElementById("editOrderTotalDisplay").textContent = formatMoney(total);
+  document.getElementById("editOrderCreditDisplay").textContent = formatMoney(due);
+}
+
+function renderEditingOrderItems(){
+  const box = document.getElementById("editOrderItemsList");
+  if(!editingOrderItems.length){
+    box.innerHTML = `<div style="text-align:center;color:#9ca3af;font-size:12px;padding:12px;">ပစ္စည်းမရှိပါ</div>`;
+    recalcEditOrderTotals();
+    return;
+  }
+  box.innerHTML = editingOrderItems.map((item, idx) => `
+    <div class="pos-cart-row">
+      <div style="flex:1;">
+        <div style="font-size:12px;font-weight:800;">${escapeHtml(item.name)}</div>
+        <div style="font-size:11px;color:#6b7280;">${Number(item.price).toLocaleString()} MMK</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" class="qty-btn" onclick="changeEditOrderItemQty(${idx}, -1)">−</button>
+        <span style="font-size:12px;font-weight:900;">${item.quantity}</span>
+        <button type="button" class="qty-btn" onclick="changeEditOrderItemQty(${idx}, 1)">+</button>
+      </div>
+    </div>
+  `).join("");
+  recalcEditOrderTotals();
+}
+
+function changeEditOrderItemQty(idx, delta){
+  const next = Number(editingOrderItems[idx].quantity) + delta;
+  if(next <= 0){
+    editingOrderItems.splice(idx, 1);
+  } else {
+    editingOrderItems[idx].quantity = next;
+  }
+  renderEditingOrderItems();
+}
+
+function applyLocalEditedOrder(updatedPayload){
+  const ord = orders.find(o => String(o.id) === String(updatedPayload.id));
+  if(!ord) return;
+
+  const oldItems = ord.status === "Cancelled" ? [] : (ord.items || []);
+  const newItems = updatedPayload.status === "Cancelled" ? [] : (updatedPayload.items || []);
+
+  const oldMap = {};
+  oldItems.forEach(it => { oldMap[String(it.productId)] = (oldMap[String(it.productId)] || 0) + Number(it.quantity || 0); });
+  const newMap = {};
+  newItems.forEach(it => { newMap[String(it.productId)] = (newMap[String(it.productId)] || 0) + Number(it.quantity || 0); });
+
+  const allProdIds = new Set([...Object.keys(oldMap), ...Object.keys(newMap)]);
+  allProdIds.forEach(pid => {
+    const diff = (newMap[pid] || 0) - (oldMap[pid] || 0);
+    if(diff !== 0){
+      const prod = products.find(p => String(p.id) === pid);
+      if(prod) prod.stock = Math.max(0, Number(prod.stock || 0) - diff);
+    }
+  });
+
+  const updatedProfit = (updatedPayload.items || []).reduce((sum, item) => {
+    const prod = products.find(p => String(p.id) === String(item.productId));
+    const buy = Number(item.buyPrice || (prod ? prod.buyPrice : 0) || 0);
+    return sum + ((Number(item.price || 0) - buy) * Number(item.quantity || 0));
+  }, 0);
+
+  ord.customerName = updatedPayload.customerName;
+  ord.phone = updatedPayload.phone;
+  ord.address = updatedPayload.address;
+  ord.payment = updatedPayload.payment;
+  ord.status = updatedPayload.status;
+  ord.total = updatedPayload.total;
+  ord.paidAmount = updatedPayload.paidAmount;
+  ord.creditAmount = updatedPayload.creditAmount;
+  ord.totalProfit = updatedProfit;
+  ord.items = updatedPayload.items;
+
+  let cred = credits.find(c => String(c.orderId) === String(ord.id));
+  if(ord.status === "Cancelled"){
+    if(cred && cred.status !== "Paid"){
+      cred.status = "Cancelled";
+      cred.customerName = ord.customerName;
+      cred.phone = ord.phone;
+    }
+  } else if(cred){
+    cred.customerName = ord.customerName;
+    cred.phone = ord.phone;
+    cred.totalAmount = ord.total;
+    cred.paidAmount = ord.paidAmount;
+    cred.dueAmount = ord.creditAmount;
+    cred.status = ord.creditAmount <= 0 ? "Paid" : "Unpaid";
+  } else if(ord.creditAmount > 0){
+    credits.unshift({
+      id: "CRD-" + Date.now(),
+      orderId: ord.id,
+      date: ord.date,
+      customerName: ord.customerName,
+      phone: ord.phone,
+      totalAmount: ord.total,
+      paidAmount: ord.paidAmount,
+      dueAmount: ord.creditAmount,
+      status: "Unpaid"
+    });
+  }
+  saveLocalCache();
+}
+
+async function saveEditedOrder(){
+  if(!isAdmin()) return toast("Admin သာလျှင် ပြင်ဆင်ခွင့်ရှိပါသည်");
+  const id = document.getElementById("editOrderId").value;
+  const customerName = document.getElementById("editOrderCustomer").value.trim() || "Walk-in Customer";
+  const phone = normalizePhoneClient(document.getElementById("editOrderPhone").value) || "-";
+  const address = document.getElementById("editOrderAddress").value.trim();
+  const payment = document.getElementById("editOrderPayment").value;
+  let status = document.getElementById("editOrderStatus").value;
+  const total = editingOrderItems.reduce((s, i) => s + (Number(i.price) * Number(i.quantity)), 0);
+  const paidAmount = Math.max(0, Number(document.getElementById("editOrderPaidAmount").value || 0));
+  const creditAmount = status === "Cancelled" ? 0 : Math.max(0, total - paidAmount);
+
+  if(status !== "Cancelled"){
+    if(creditAmount > 0 && status === "Completed") status = "Credit (အကြွေး)";
+    if(creditAmount === 0 && status === "Credit (အကြွေး)") status = "Completed";
+  }
+
+  const orderUpdatePayload = {
+    id, customerName, phone, address, payment, status, total, paidAmount, creditAmount, items: editingOrderItems
+  };
+
+  const btn = document.getElementById("saveEditOrderBtn");
+  btn.disabled = true;
+  btn.textContent = "သိမ်းဆည်းနေသည်...";
+  try{
+    applyLocalEditedOrder(orderUpdatePayload);
+    if(navigator.onLine){
+      try{
+        await apiPost({ action: "updateOrder", order: orderUpdatePayload });
+      } catch(e){
+        enqueueOfflineAction({ action: "updateOrder", order: orderUpdatePayload });
+      }
+    } else {
+      enqueueOfflineAction({ action: "updateOrder", order: orderUpdatePayload });
+    }
+    closeModal("editOrderModal");
+    renderAdminOrders();
+    renderOnlineOrders();
+    renderAdminCredits();
+    renderAdminProducts();
+    renderPosProducts();
+    if(isAdmin()) renderAdminStats();
+    toast("အရောင်းနှင့် အကြွေးစာရင်းများ အားလုံးပြင်ဆင်ပြီးပါပြီ ✓");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "ပြင်ဆင်မှု သိမ်းဆည်းမည်";
+  }
+}
+
+async function deleteOrderRecord(orderId){
+  if(!isAdmin()) return toast("Admin သာလျှင် ဖျက်ခွင့်ရှိပါသည်");
+  if(deletingOrderId) return;
+  if(!confirm(`ဘောင်ချာ (${orderId}) နှင့် ဆက်စပ်အကြွေးစာရင်းကို ဖျက်မှာ သေချာပါသလား?`)) return;
+  deletingOrderId = orderId;
+  renderAdminOrders();
+  try{
+    const ord = orders.find(o => String(o.id) === String(orderId));
+    if(ord && ord.status !== "Cancelled"){
+      (ord.items || []).forEach(item => {
+        const p = products.find(x => String(x.id) === String(item.productId));
+        if(p) p.stock = Number(p.stock || 0) + Number(item.quantity || 0);
+      });
+    }
+    orders = orders.filter(o => String(o.id) !== String(orderId));
+    credits = credits.filter(c => String(c.orderId) !== String(orderId));
+    saveLocalCache();
+
+    if(navigator.onLine){
+      try{
+        await apiPost({ action: "deleteOrder", orderId });
+      } catch(e){
+        enqueueOfflineAction({ action: "deleteOrder", orderId });
+      }
+    } else {
+      enqueueOfflineAction({ action: "deleteOrder", orderId });
+    }
+    renderOnlineOrders();
+    renderAdminOrders();
+    renderAdminCredits();
+    renderAdminProducts();
+    renderPosProducts();
+    if(isAdmin()) renderAdminStats();
+    toast("ဘောင်ချာနှင့် သက်ဆိုင်ရာစာရင်းများ ဖျက်ပြီးပါပြီ");
+  } finally {
+    deletingOrderId = null;
+    renderAdminOrders();
+  }
+}
+
+/* ==================== RECEIPT / VOUCHER & MYANMAR-SAFE PDF ==================== */
+function openReceiptModal(orderId){
+  const o = orders.find(item => String(item.id) === String(orderId));
+  if(!o) return toast("ဘောင်ချာ ဒေတာမတွေ့ပါ");
+  activeReceiptOrder = o;
+  const itemsHtml = (Array.isArray(o.items) ? o.items : []).map(i => `
+    <div class="receipt-row">
+      <span style="max-width:68%;word-break:break-word;">${escapeHtml(i.name)} × ${i.quantity}</span>
+      <span style="white-space:nowrap;">${(Number(i.price) * Number(i.quantity)).toLocaleString()} K</span>
+    </div>
+  `).join("");
+  const paidAmt = Number(o.paidAmount ?? o.total ?? 0);
+  const creditAmt = Number(o.creditAmount || 0);
+  const changeAmt = paidAmt > Number(o.total || 0) ? (paidAmt - Number(o.total || 0)) : 0;
+  const custAddress = String(o.address || "").trim();
+
+  document.getElementById("printArea").innerHTML = `
+    <div class="receipt-center">
+      <div style="font-size:16px;font-weight:900;">${escapeHtml(settings.shopName || "My Shop")}</div>
+      <div style="font-size:11px;margin-top:2px;word-break:break-word;">${escapeHtml(settings.address || "")}</div>
+      <div style="font-size:11px;margin-top:2px;">Tel: ${escapeHtml(settings.phone || "")}</div>
+    </div>
+    <div class="receipt-divider"></div>
+    <div class="receipt-row"><span>Voucher:</span><span>${escapeHtml(o.id)}</span></div>
+    <div class="receipt-row"><span>Date:</span><span>${escapeHtml(o.date)}</span></div>
+    <div class="receipt-row"><span>Customer:</span><span>${escapeHtml(o.customerName)}</span></div>
+    <div class="receipt-row"><span>Phone:</span><span>${escapeHtml(o.phone || "-")}</span></div>
+    ${custAddress ? `<div class="receipt-row"><span>Address:</span><span style="text-align:right;max-width:66%;word-break:break-word;white-space:normal;">${escapeHtml(custAddress)}</span></div>` : ""}
+    <div class="receipt-row"><span>Payment:</span><span>${escapeHtml(o.payment)} (${escapeHtml(o.orderType || "Online")})</span></div>
+    ${o.staffName ? `<div class="receipt-row"><span>Staff:</span><span>${escapeHtml(o.staffName)}</span></div>` : ""}
+    <div class="receipt-divider"></div>
+    ${itemsHtml}
+    <div class="receipt-divider"></div>
+    <div class="receipt-row" style="font-size:14px;font-weight:900;"><span>TOTAL:</span><span>${Number(o.total || 0).toLocaleString()} MMK</span></div>
+    <div class="receipt-row"><span>PAID:</span><span>${paidAmt.toLocaleString()} MMK</span></div>
+    ${changeAmt > 0 ? `<div class="receipt-row"><span>CHANGE:</span><span>${changeAmt.toLocaleString()} MMK</span></div>` : ""}
+    ${creditAmt > 0 ? `<div class="receipt-row"><span>DUE (အကြွေး):</span><span>${creditAmt.toLocaleString()} MMK</span></div>` : ""}
+    <div class="receipt-divider"></div>
+    <div class="receipt-center" style="font-size:11px;">ဝယ်ယူအားပေးမှုကို ကျေးဇူးတင်ပါသည်</div>
+  `;
+  document.getElementById("receiptModal").classList.remove("hidden");
+}
+
+async function downloadReceiptPDF(){
+  if(!activeReceiptOrder) return toast("ဘောင်ချာ ဒေတာမတွေ့ပါ");
+  const btn = document.getElementById("downloadPdfBtn");
+  const el = document.getElementById("printArea");
+
+  if(typeof html2pdf === "undefined"){
+    toast("PDF Library မရရှိပါ၊ Print Dialog ဖွင့်ပေးနေပါသည်");
+    window.print();
+    return;
+  }
+
+  if(document.fonts && document.fonts.ready){
+    try{ await document.fonts.ready; } catch(e){}
+  }
+
+  if(btn){ btn.disabled = true; btn.textContent = "PDF ထုတ်နေသည်..."; }
+
+  // Clone cleanly off-screen so modal scroll or overflow never clips or blanks Myanmar text
+  const clone = el.cloneNode(true);
+  clone.style.position = "fixed";
+  clone.style.left = "0";
+  clone.style.top = "0";
+  clone.style.width = "320px";
+  clone.style.maxWidth = "none";
+  clone.style.height = "auto";
+  clone.style.maxHeight = "none";
+  clone.style.overflow = "visible";
+  clone.style.zIndex = "-9999";
+  clone.style.opacity = "1";
+  clone.style.background = "#ffffff";
+  clone.style.color = "#000000";
+  document.body.appendChild(clone);
+
+  await new Promise(r => setTimeout(r, 120));
+
+  const rectHeightPx = Math.max(clone.scrollHeight || el.scrollHeight || 260, 180);
+  const mmHeight = Math.max(110, Math.ceil((rectHeightPx * 25.4) / 96) + 14);
+
+  try{
+    await html2pdf().set({
+      margin: [4, 4, 4, 4],
+      filename: `Voucher_${activeReceiptOrder.id}.pdf`,
+      image: { type: "jpeg", quality: 0.98 },
+      html2canvas: {
+        scale: 2.5,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: "#ffffff",
+        logging: false,
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: 360
+      },
+      jsPDF: { unit: "mm", format: [86, mmHeight], orientation: "portrait" },
+      pagebreak: { mode: ["avoid-all", "css", "legacy"] }
+    }).from(clone).save();
+
+    toast("Voucher PDF သိမ်းဆည်းပြီးပါပြီ ✓");
+  } catch(err){
+    toast("PDF ထုတ်ရာတွင် အဆင်မပြေပါ၊ Print ဖြင့် ထုတ်ယူနိုင်ပါသည်");
+    window.print();
+  } finally {
+    if(clone && clone.parentNode){
+      clone.parentNode.removeChild(clone);
+    }
+    if(btn){ btn.disabled = false; btn.textContent = "📄 PDF သိမ်းမည်"; }
+  }
+}
+
+function exportSalesReportPDF(){
+  if(typeof html2pdf === "undefined") return toast("PDF export library မရရှိပါ");
+  const filtered = getFilteredAdminOrders().filter(o => o.status !== "Cancelled");
+  const periodLabel = document.getElementById("reportPeriodSelect")?.selectedOptions?.[0]?.text || "All Time";
+  const totalSales = filtered.reduce((s, o) => s + Number(o.total || 0), 0);
+  const totalProfit = filtered.reduce((s, o) => s + Number(o.totalProfit || 0), 0);
+
+  const rowsHtml = filtered.map((o, idx) => `
+    <tr>
+      <td style="border:1px solid #ccc;padding:6px;">${idx + 1}</td>
+      <td style="border:1px solid #ccc;padding:6px;">${escapeHtml(o.date)}</td>
+      <td style="border:1px solid #ccc;padding:6px;">${escapeHtml(o.id)}</td>
+      <td style="border:1px solid #ccc;padding:6px;">${escapeHtml(o.customerName)}</td>
+      <td style="border:1px solid #ccc;padding:6px;text-align:right;">${Number(o.total || 0).toLocaleString()} K</td>
+      <td style="border:1px solid #ccc;padding:6px;text-align:right;color:#16a34a;">+${Number(o.totalProfit || 0).toLocaleString()} K</td>
+    </tr>
+  `).join("");
+
+  const container = document.getElementById("salesReportExportContainer");
+  container.style.display = "block";
+  container.innerHTML = `
+    <h2 style="text-align:center;margin-bottom:4px;">${escapeHtml(settings.shopName || "My Shop")} - Sales & Profit Report</h2>
+    <p style="text-align:center;font-size:12px;color:#555;margin-bottom:14px;">ကာလ: ${escapeHtml(periodLabel)} • ထုတ်ယူသည့်နေ့: ${getYangonDateTimeStr()}</p>
+    <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:14px;">
+      <thead>
+        <tr style="background:#f3f4f6;">
+          <th style="border:1px solid #ccc;padding:6px;">#</th>
+          <th style="border:1px solid #ccc;padding:6px;">Date</th>
+          <th style="border:1px solid #ccc;padding:6px;">Voucher</th>
+          <th style="border:1px solid #ccc;padding:6px;">Customer</th>
+          <th style="border:1px solid #ccc;padding:6px;">Sales</th>
+          <th style="border:1px solid #ccc;padding:6px;">Profit</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml || `<tr><td colspan="6" style="text-align:center;padding:12px;">No records</td></tr>`}</tbody>
+    </table>
+    <div style="text-align:right;font-size:13px;font-weight:bold;">
+      <div>စုစုပေါင်း ရောင်းရငွေ: ${totalSales.toLocaleString()} MMK</div>
+      <div style="color:#16a34a;">စုစုပေါင်း အမြတ်ငွေ: ${totalProfit.toLocaleString()} MMK</div>
+    </div>
+  `;
+
+  html2pdf().set({
+    margin: 10,
+    filename: `Sales_Report_${getYangonDateStr()}.pdf`,
+    image: { type: "jpeg", quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+  }).from(container).save().then(() => {
+    container.style.display = "none";
+  });
+}
+
+/* ==================== USERS, PRIMARY ADMIN GUARD, BLOCK & DELETE ==================== */
+function getUserOnlineInfo(u){
+  const rawLastSeen = String(u.lastActive || u.lastSeen || "").replace(/^'+/, "").trim();
+  if(u.isOnline === true) {
+    return { isOnline: true, label: "Online", timeText: rawLastSeen || "Now" };
+  }
+  if(!rawLastSeen) return { isOnline: false, label: "Offline (မှတ်တမ်းမရှိ)", timeText: "-" };
+  const parsed = new Date(rawLastSeen.replace(" ", "T") + "+06:30");
+  if(isNaN(parsed.getTime())){
+    return { isOnline: false, label: "Offline", timeText: rawLastSeen };
+  }
+  const diffMins = (Date.now() - parsed.getTime()) / 60000;
+  const isOnline = diffMins >= -1 && diffMins <= 15;
+  return {
+    isOnline,
+    label: isOnline ? "Online" : "Offline",
+    timeText: rawLastSeen
+  };
+}
+
+function setUserFilter(filterKey, btnEl){
+  selectedUserFilter = filterKey;
+  document.querySelectorAll(".filter-pill").forEach(p => p.classList.remove("active"));
+  if(btnEl) btnEl.classList.add("active");
+  renderAdminUsers();
+}
+
+function renderAdminUsers(){
+  if(!isAdmin()) return;
+  const box = document.getElementById("adminUserList");
+  const q = (document.getElementById("userSearchInput")?.value || "").toLowerCase().trim();
+  const pid = getEffectivePrimaryAdminId();
+  const callerIsPrimary = isPrimaryAdmin();
+
+  const list = users.filter(u => {
+    const matchSearch = !q ||
+      String(u.name || "").toLowerCase().includes(q) ||
+      String(u.phone || "").toLowerCase().includes(q) ||
+      String(u.email || "").toLowerCase().includes(q);
+    if(!matchSearch) return false;
+
+    const isBlocked = String(u.status || "ACTIVE").toUpperCase() === "BLOCKED";
+    const netInfo = getUserOnlineInfo(u);
+
+    if(selectedUserFilter === "BLOCKED") return isBlocked;
+    if(selectedUserFilter === "ONLINE") return !isBlocked && netInfo.isOnline;
+    if(selectedUserFilter === "OFFLINE") return !isBlocked && !netInfo.isOnline;
+    return true;
+  });
+
+  if(!list.length){
+    box.innerHTML = `<div class="empty"><div class="empty-icon">👥</div><div class="empty-title">သက်ဆိုင်ရာ User မတွေ့ပါ</div></div>`;
+    return;
+  }
+
+  box.innerHTML = list.map(u => {
+    const isSelf = currentUser && String(u.id) === String(currentUser.id);
+    const isTargetPrimaryAdmin = pid && String(u.id) === String(pid);
+    const isTargetAdmin = String(u.role || "").toUpperCase() === "ADMIN";
+    const isBlocked = String(u.status || "ACTIVE").toUpperCase() === "BLOCKED";
+    const netInfo = getUserOnlineInfo(u);
+    const uid = escapeAttr(u.id);
+    const isDeleting = String(deletingUserId) === String(u.id);
+
+    // Only Primary Admin can Block/Delete/Change Role of another ADMIN
+    const canManageThisUser = !isSelf && (!isTargetAdmin || callerIsPrimary) && !isTargetPrimaryAdmin;
+
+    const statusBadge = isBlocked
+      ? `<span class="blocked-badge">🚫 BLOCKED</span>`
+      : (netInfo.isOnline
+          ? `<span class="online-badge">🟢 Online</span>`
+          : `<span class="offline-badge">⚪ Offline</span>`);
+
+    return `
+      <div class="user-card ${isBlocked ? 'blocked-user' : ''}">
+        <div style="flex:1;min-width:200px;">
+          <div class="user-name">
+            <span>${escapeHtml(u.name)}</span>
+            ${isTargetPrimaryAdmin ? `<span class="badge-type badge-primary-admin">👑 Primary Admin</span>` : ""}
+            ${statusBadge}
+          </div>
+          <div class="user-detail">📞 ${escapeHtml(u.phone || "-")} • ✉️ ${escapeHtml(u.email || "-")}</div>
+          <div class="user-detail">🕒 နောက်ဆုံးအသုံးပြုချိန်: <strong>${escapeHtml(netInfo.timeText)}</strong></div>
+          <span class="role-badge">${escapeHtml(u.role || "CUSTOMER")}</span>
+        </div>
+        ${isSelf ? `
+          <div style="font-size:11px;color:#2563eb;font-weight:800;">(လက်ရှိအကောင့်)</div>
+        ` : canManageThisUser ? `
+          <div style="display:flex;flex-direction:column;gap:6px;min-width:130px;">
+            <select class="status-select" style="margin-top:0;height:34px;" onchange="changeUserRole('${uid}', this.value)">
+              <option value="CUSTOMER" ${u.role === "CUSTOMER" ? "selected" : ""}>CUSTOMER</option>
+              <option value="STAFF" ${u.role === "STAFF" ? "selected" : ""}>STAFF</option>
+              <option value="ADMIN" ${u.role === "ADMIN" ? "selected" : ""}>ADMIN</option>
+            </select>
+            <div class="admin-actions" style="margin-top:0;">
+              <button type="button" class="edit-button" style="${isBlocked ? 'background:#dcfce7;color:#15803d;' : 'background:#fef3c7;color:#b45309;'}" onclick="toggleBlockUser('${uid}', '${isBlocked ? 'ACTIVE' : 'BLOCKED'}')">
+                ${isBlocked ? "✅ Unblock" : "🚫 Block"}
+              </button>
+              <button type="button" class="delete-button" ${isDeleting ? "disabled" : ""} onclick="deleteUserAccount('${uid}')">
+                ${isDeleting ? "..." : "🗑 ဖျက်"}
+              </button>
+            </div>
+          </div>
+        ` : `
+          <div style="font-size:10px;color:#6b7280;font-weight:800;">🔒 Primary Admin သာ စီမံခွင့်ရှိသည်</div>
+        `}
+      </div>
+    `;
+  }).join("");
+}
+
+function openStaffModal(){
+  if(!isAdmin()) return toast("Admin သာလျှင် ဝန်ထမ်းအကောင့်ဖွင့်နိုင်ပါသည်");
+  document.getElementById("staffName").value = "";
+  document.getElementById("staffPhone").value = "";
+  document.getElementById("staffEmail").value = "";
+  document.getElementById("staffPassword").value = "";
+  document.getElementById("staffRole").value = "STAFF";
+  document.getElementById("staffModal").classList.remove("hidden");
+}
+
+async function createStaffAccount(){
+  if(!isAdmin()) return;
+  const name = document.getElementById("staffName").value.trim();
+  const phone = normalizePhoneClient(document.getElementById("staffPhone").value);
+  const email = document.getElementById("staffEmail").value.trim().toLowerCase();
+  const password = document.getElementById("staffPassword").value;
+  const role = document.getElementById("staffRole").value;
+  if(!name || !phone || !password) return toast("အမည်၊ ဖုန်း နှင့် Password ထည့်ပါ");
+  const btn = document.getElementById("createStaffBtn");
+  btn.disabled = true;
+  btn.textContent = "ဖန်တီးနေသည်...";
+  try{
+    const res = await apiPost({ action: "createStaff", name, phone, email, password, role });
+    if(res.user){
+      const created = normalizeUserObject(res.user);
+      if(created) users.push(created);
+    } else {
+      await syncFromSheet(false, false);
+    }
+    saveLocalCache();
+    closeModal("staffModal");
+    renderAdminUsers();
+    toast(`${role} အကောင့် ဖွင့်ပြီးပါပြီ ✓`);
+  } catch(err){
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "အကောင့်ဖွင့်ပေးမည်";
+  }
+}
+
+async function changeUserRole(userId, nextRole){
+  if(!isAdmin()) return;
+  const u = users.find(x => String(x.id) === String(userId));
+  if(!u) return;
+  if(String(u.role).toUpperCase() === "ADMIN" && !isPrimaryAdmin()){
+    renderAdminUsers();
+    return toast("အခြား Admin ကို ပြင်ဆင်ရန် ပထမဆုံး Admin သာလျှင် လုပ်ပိုင်ခွင့်ရှိပါသည်");
+  }
+  try{
+    u.role = nextRole;
+    saveLocalCache();
+    if(navigator.onLine){
+      await apiPost({ action: "updateUserRole", userId, role: nextRole });
+    }
+    renderAdminUsers();
+    toast("Role ပြောင်းပြီးပါပြီ ✓");
+  } catch(err){
+    toast(err.message);
+  }
+}
+
+async function toggleBlockUser(userId, nextStatus){
+  if(!isAdmin()) return;
+  const u = users.find(x => String(x.id) === String(userId));
+  if(!u) return;
+  if(String(u.id) === String(getEffectivePrimaryAdminId())){
+    return toast("ပထမဆုံး Primary Admin အကောင့်ကို Block လုပ်၍မရပါ");
+  }
+  if(String(u.role).toUpperCase() === "ADMIN" && !isPrimaryAdmin()){
+    return toast("အခြား Admin ကို Block လုပ်ရန် ပထမဆုံး Admin သာလျှင် လုပ်ပိုင်ခွင့်ရှိပါသည်");
+  }
+  const label = nextStatus === "BLOCKED" ? "Block ပြုလုပ်" : "Unblock ပြုလုပ်";
+  if(!confirm(`"${u.name}" ကို ${label}မှာ သေချာပါသလား?`)) return;
+  try{
+    u.status = nextStatus;
+    saveLocalCache();
+    if(navigator.onLine){
+      await apiPost({ action: "toggleBlockUser", userId, status: nextStatus });
+    }
+    renderAdminUsers();
+    toast(nextStatus === "BLOCKED" ? "အကောင့်ကို Block လုပ်ပြီးပါပြီ" : "အကောင့်ကို ပြန်ဖွင့်ပြီးပါပြီ ✓");
+  } catch(err){
+    toast(err.message);
+  }
+}
+
+async function deleteUserAccount(userId){
+  if(!isAdmin()) return;
+  if(deletingUserId) return;
+  const u = users.find(x => String(x.id) === String(userId));
+  if(!u) return;
+  if(String(u.id) === String(getEffectivePrimaryAdminId())){
+    return toast("ပထမဆုံး Primary Admin အကောင့်ကို ဖျက်၍မရပါ");
+  }
+  if(String(u.role).toUpperCase() === "ADMIN" && !isPrimaryAdmin()){
+    return toast("အခြား Admin အကောင့်ကို ဖျက်ရန် ပထမဆုံး Admin သာလျှင် လုပ်ပိုင်ခွင့်ရှိပါသည်");
+  }
+  if(!confirm(`"${u.name}" အကောင့်ကို အပြီးဖျက်မှာ သေချာပါသလား?`)) return;
+  deletingUserId = userId;
+  renderAdminUsers();
+  try{
+    users = users.filter(x => String(x.id) !== String(userId));
+    saveLocalCache();
+    if(navigator.onLine){
+      await apiPost({ action: "deleteUser", userId });
+    }
+    toast("User အကောင့် ဖျက်ပြီးပါပြီ");
+  } catch(err){
+    toast(err.message);
+  } finally {
+    deletingUserId = null;
+    renderAdminUsers();
+  }
+}
+
+/* ==================== CAMERA BARCODE / QR SCANNER ==================== */
+function openScannerModal(target = "pos"){
+  scannerTarget = target;
+  isScannerHandlingResult = false;
+  document.getElementById("scannerModal").classList.remove("hidden");
+  if(typeof Html5Qrcode === "undefined") return toast("Scanner library မရရှိပါ");
+  if(html5QrScanner){
+    try{ html5QrScanner.stop(); } catch(e){}
+    html5QrScanner = null;
+  }
+  html5QrScanner = new Html5Qrcode("reader");
+  html5QrScanner.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: { width: 240, height: 240 } },
+    (decodedText) => {
+      if(isScannerHandlingResult) return;
+      isScannerHandlingResult = true;
+      const code = String(decodedText || "").trim();
+      closeScannerModal();
+      if(scannerTarget === "pos"){
+        const found = products.find(p => String(p.barcode || "").trim().toLowerCase() === code.toLowerCase());
+        if(found){
+          addToPosCart(found.id);
+          toast(`Scan ဖတ်ပြီးပါပြီ: ${found.name}`);
+        } else {
+          document.getElementById("posBarcodeInput").value = code;
+          renderPosProducts();
+          toast(`Barcode (${code}) နှင့် ကိုက်ညီသော ပစ္စည်းမတွေ့ပါ`);
+        }
+        focusPosBarcodeInput();
+      } else if(scannerTarget === "stock"){
+        const found = products.find(p => String(p.barcode || "").trim().toLowerCase() === code.toLowerCase());
+        if(found){
+          document.getElementById("stockProductSelect").value = found.id;
+          renderSelectedStockProductCard();
+          document.getElementById("stockAdjustQty").focus();
+          toast(`Stock အတွက် ပစ္စည်းရွေးပြီးပါပြီ: ${found.name}`);
+        } else {
+          toast(`Barcode (${code}) နှင့် ကိုက်ညီသော ပစ္စည်းမတွေ့ပါ`);
+        }
+      } else {
+        document.getElementById("newProductBarcode").value = code;
+        updateProductQrPreview();
+        toast(`Barcode ထည့်ပြီးပါပြီ: ${code}`);
+      }
+    },
+    () => {}
+  ).catch(() => {
+    isScannerHandlingResult = false;
+    toast("ကင်မရာ ဖွင့်၍မရပါ (Permission စစ်ဆေးပါ)");
+  });
+}
+
+function closeScannerModal(){
+  document.getElementById("scannerModal").classList.add("hidden");
+  if(html5QrScanner){
+    html5QrScanner.stop().then(() => {
+      try{ html5QrScanner.clear(); } catch(e){}
+      html5QrScanner = null;
+    }).catch(() => { html5QrScanner = null; });
+  }
+}
+
+/* ==================== UTILS & BACK BUTTON ==================== */
+function closeModal(id){
+  document.getElementById(id).classList.add("hidden");
+  if(id === "receiptModal" || id === "creditConfirmModal"){
+    focusPosBarcodeInput();
+  }
+}
+
+function formatMoney(num){ return Number(num || 0).toLocaleString("en-US") + " MMK"; }
+
+function escapeHtml(str){
+  return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function escapeAttr(str){
+  return String(str ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+let toastTimer;
+function toast(message){
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+window.history.pushState(null, "", window.location.href);
+window.addEventListener("popstate", function(){
+  const openModal = document.querySelector(".modal:not(.hidden)");
+  if(openModal){
+    if(openModal.id === "scannerModal") closeScannerModal();
+    else openModal.classList.add("hidden");
+    window.history.pushState(null, "", window.location.href);
+    return;
+  }
+  window.history.pushState(null, "", window.location.href);
+  toast("Page အပြောင်းအလဲပြုလုပ်ရန် Menu ခလုတ်များကို အသုံးပြုပါ");
+});
+
+/* ==================== AUTO RESTORE SESSION & HEARTBEAT ==================== */
+(async function initApp(){
+  updateNetworkStatusUI();
+  loadLocalCache();
+  applyShopSettingsUI();
+  try{
+    const savedUserRaw = localStorage.getItem(STORAGE_KEYS.USER);
+    if(savedUserRaw){
+      const parsedUser = normalizeUserObject(JSON.parse(savedUserRaw));
+      if(parsedUser && parsedUser.id && parsedUser.role){
+        currentUser = parsedUser;
+        const role = String(currentUser.role || "CUSTOMER").toUpperCase();
+        if(role === "ADMIN" || role === "STAFF"){
+          openBackOffice(role);
+        } else {
+          openCustomer(currentUser.name || "Customer");
+        }
+        syncFromSheet(false, false);
+        if(navigator.onLine) flushOfflineQueue(false);
+      }
+    }
+  } catch(e){}
+
+  if(!currentUser){
+    syncFromSheet(false, false);
+  }
+
+  setInterval(() => {
+    if(currentUser && currentUser.id && navigator.onLine){
+      apiPost({ action: "heartbeat", userId: currentUser.id }).catch(() => {});
+    }
+  }, 4 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
